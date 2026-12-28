@@ -67,8 +67,8 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
     setItems(local);
     setOpen(true);          // open even when empty so the "no match" hint shows
     setActive(-1);
-    if (!q) return;
     const myReq = ++reqRef.current;
+    if (!q) { setFetching(false); return; }
     debRef.current = setTimeout(async () => {
       setFetching(true);
       const api = await searchSymbolsApi(q);
@@ -81,6 +81,9 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
   // The ONLY path that means "the user chose this". Everything here came from
   // the instrument master, so it is a real listed symbol by construction.
   function pick(sym) {
+    clearTimeout(debRef.current);
+    reqRef.current += 1;
+    setFetching(false);
     const up = String(sym).toUpperCase();
     if (onSelect) onSelect(up); else onChange(up);
     setOpen(false);
@@ -118,7 +121,7 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
           }}
           onKeyDown={onKeyDown}
           autoComplete="off" spellCheck={false}
-          role="combobox" aria-expanded={open} aria-autocomplete="list"
+          role="combobox" aria-label={placeholder} aria-expanded={open} aria-autocomplete="list"
           style={{ width: '100%', paddingLeft: 28, paddingRight: value ? 46 : 26, textTransform: 'uppercase' }}
         />
         {value && !disabled && (

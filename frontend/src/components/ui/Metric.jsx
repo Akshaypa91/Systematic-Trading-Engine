@@ -35,7 +35,7 @@ export default function Metric({ label, value, sub, color = 'cyan', icon: Icon, 
 
   return (
     <div
-      className="card fade-up"
+      className="card summary-metric fade-up"
       style={{ padding: 20, position: 'relative', overflow: 'hidden', '--metric-accent': accent }}
     >
       <div className="ui-metric-top" aria-hidden="true" />
@@ -56,7 +56,7 @@ export default function Metric({ label, value, sub, color = 'cyan', icon: Icon, 
               border: '1px solid color-mix(in srgb, var(--metric-accent) 20%, transparent)',
             }}
           >
-            <Icon size={13} style={{ color: accent }} aria-hidden="true" />
+            <Icon size={16} style={{ color: accent }} aria-hidden="true" />
           </div>
         )}
       </div>

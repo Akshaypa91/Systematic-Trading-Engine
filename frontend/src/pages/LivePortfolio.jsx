@@ -2,6 +2,7 @@
 // Live positions (with exit), funds, holdings/allocation, and the risk +
 // emergency controls. Read-only sync from Upstox via /api/live/*.
 import { useState, useEffect, useCallback, useRef } from 'react';
+import Holdings from '../components/Holdings';
 import AppShell from '../components/AppShell';
 import Toast from '../components/Toast';
 import RiskEmergencyPanel from '../components/RiskEmergencyPanel';
@@ -30,7 +31,7 @@ function Stat({ label, value, color }) {
 // Prominent summary tile for the top-of-page metrics strip.
 function SummaryTile({ label, value, sub, color, Icon }) {
   return (
-    <div className="card" style={{ flex: 1, minWidth: 150, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="card balance-tile" style={{ flex: 1, minWidth: 150, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {Icon && <Icon size={12} style={{ color: color || 'var(--text-muted)' }} />}
         <span style={{ fontSize: 9.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{label}</span>
@@ -59,7 +60,7 @@ export default function LivePortfolio() {
     if (p.status === 'fulfilled') setPositions(Array.isArray(p.value.data?.data) ? p.value.data.data : []);
     if (f.status === 'fulfilled') setFunds(f.value.data?.data || null);
     if (h.status === 'fulfilled') setHoldings(h.value.data || null);
-    setSyncedAt(new Date());
+    if ([p,f,h].every(r => r.status === "fulfilled")) setSyncedAt(new Date());
     setLoading(false);
 
     // Every call failing means the broker leg is down, not that there is
@@ -68,14 +69,14 @@ export default function LivePortfolio() {
     // console, burned Render's free tier and risked an Upstox rate limit,
     // all while the user saw an empty page with no explanation.
     const failures = [p, f, h].filter(r => r.status === 'rejected');
-    if (failures.length === 3) {
+    if (failures.length) {
       const d = failures[0].reason?.response?.data || {};
       setSyncError({
         code:    d.error || 'UNREACHABLE',
         message: d.message || failures[0].reason?.message || 'Could not reach the broker',
         upstream: d.upstreamStatus || failures[0].reason?.response?.status || null,
       });
-      failCount.current += 1;
+      failCount.current = failures.length === 3 ? failCount.current + 1 : 0;
     } else {
       setSyncError(null);
       failCount.current = 0;
@@ -111,16 +112,16 @@ export default function LivePortfolio() {
   // Derived roll-ups for the summary strip.
   const dayPnl      = sum(positions, 'dayPnl');
   const overallPnl  = sum(positions, 'overallPnl');
-  const cash        = funds ? num(funds.availableCash) : null;
-  const holdingsVal = hs ? num(hs.currentValue) : 0;
-  const netWorth    = funds || hs ? num(cash) + holdingsVal : null;   // available cash + holdings value
+  const cash        = funds?.availableCash != null ? num(funds.availableCash) : null;
+  const rows = holdings?.holdings || [];
+  const netWorth    = cash != null && hs?.currentValue != null ? cash + num(hs.currentValue) : null;   // available cash + holdings value
   const cashLow     = cash != null && cash <= 0;
 
   return (
     <AppShell>
       <main className="page-content">
         <div style={{ maxWidth: 1280 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
             <Wallet size={18} style={{ color: 'var(--green)' }} />
             <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Live Portfolio</h1>
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -159,13 +160,13 @@ export default function LivePortfolio() {
               <ShieldOff size={15} style={{ color: 'var(--red)', flexShrink: 0, marginTop: 1 }} />
               <div>
                 <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--red)', marginBottom: 3 }}>
-                  Broker sync failing{syncError.upstream ? ` — Upstox returned ${syncError.upstream}` : ''}
+                  Portfolio sync incomplete{syncError.upstream ? ` — Upstox returned ${syncError.upstream}` : ''}
                 </div>
                 <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                   {syncError.message}
                 </div>
                 <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 4 }}>
-                  Positions and funds below may be stale. Retrying with backoff — this page is not hammering the broker.
+                  Some balances, holdings or positions may be stale. Retrying automatically.
                   {syncError.code === 'BROKER_AUTH' && ' Your session was rejected; reconnect Upstox.'}
                 </div>
               </div>
@@ -255,30 +256,18 @@ export default function LivePortfolio() {
                   <Layers size={14} style={{ color: 'var(--purple, var(--cyan))' }} />
                   <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>Holdings</span>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: hs?.holdings?.length ? 14 : 0 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: rows.length ? 14 : 0 }}>
                   <Stat label="Invested" value={money(hs?.invested)} />
                   <Stat label="Current Value" value={money(hs?.currentValue)} />
                   <Stat label="Today's Gain" value={signed(hs?.todayGain)} color={pnlColor(hs?.todayGain)} />
                   <Stat label="Total Gain" value={signed(hs?.totalGain)} color={pnlColor(hs?.totalGain)} />
                 </div>
-                {hs?.holdings?.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {hs.holdings.map(h => {
-                      const alloc = holdingsVal > 0 ? (num(h.currentValue ?? (num(h.qty) * num(h.lastPrice ?? h.avgPrice))) / holdingsVal) * 100 : 0;
-                      return (
-                        <div key={h.symbol} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, fontFamily: 'var(--font-mono)', padding: '6px 0', borderBottom: '1px solid color-mix(in srgb, var(--border) 60%, transparent)' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--text-primary)', minWidth: 92 }}>{h.symbol}</span>
-                          <span style={{ color: 'var(--text-muted)', flex: 1 }}>{h.qty} @ {money(h.avgPrice)}</span>
-                          {alloc > 0 && <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>{alloc.toFixed(0)}%</span>}
-                          <span style={{ color: pnlColor(h.totalGain), minWidth: 80, textAlign: 'right' }}>{signed(h.totalGain)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                {rows.length > 0 ? (
+                  <Holdings rows={rows} />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 0 2px', color: 'var(--text-muted)' }}>
                     <PieChart size={14} style={{ opacity: 0.5 }} />
-                    <span className="font-mono" style={{ fontSize: 11 }}>{loading ? 'Loading holdings…' : 'No delivery holdings in your demat.'}</span>
+                    <span className="font-mono" style={{ fontSize: 11 }}>{!brokerLinked ? 'Connect Upstox to view holdings.' : loading ? 'Loading holdings…' : !holdings ? 'Holdings unavailable.' : 'No delivery holdings in your demat.'}</span>
                   </div>
                 )}
               </div>

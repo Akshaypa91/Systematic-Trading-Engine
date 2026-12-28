@@ -18,9 +18,9 @@ export default function TradingModeToggle({ mode, brokerLinked, onChange, disabl
 
   return (
     <>
-      <div className="flex items-center gap-2 font-mono" style={{ fontSize: 11 }}>
+      <div className="mode-options flex items-center gap-2 font-mono" role="group" aria-label="Trading mode" style={{ fontSize: 11 }}>
         {/* PAPER pill — Blue */}
-        <button onClick={() => !isLive ? null : onChange('PAPER')}
+        <button aria-label="Paper trading" aria-pressed={!isLive} onClick={() => !isLive ? null : onChange('PAPER')}
           style={{
             padding: '4px 12px', borderRadius: 99, cursor: isLive ? 'pointer' : 'default',
             background: !isLive ? 'color-mix(in srgb, var(--blue, var(--cyan)) 14%, transparent)' : 'transparent',
@@ -34,7 +34,7 @@ export default function TradingModeToggle({ mode, brokerLinked, onChange, disabl
         </button>
 
         {/* LIVE pill — Green (real money) */}
-        <button onClick={handleClick} disabled={disabled || (!brokerLinked && !isLive)}
+        <button aria-label="Live trading with real money" aria-pressed={isLive} onClick={handleClick} disabled={disabled || (!brokerLinked && !isLive)}
           title={!brokerLinked ? 'Connect Upstox to enable live trading' : ''}
           style={{
             padding: '4px 12px', borderRadius: 99,

@@ -202,7 +202,7 @@ html { transition: background-color 200ms ease, color 200ms ease; }
 /* ── Reset ────────────────────────────────────────────────────────────────── */
 /* IMPORTANT: this lives in @layer base so Tailwind's spacing utilities
    (@layer utilities, which cascade later) can actually apply. As an unlayered
-   rule it silently overrode every p-*/m-*/py-* class in the app. */
+   rule it silently overrode every padding and margin utility class in the app. */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 }
@@ -1063,8 +1063,7 @@ body.nav-drawer-open .mobile-nav-wrap { display: none; }
 /* v4: six-cell hero (equity · today · overall · cash · invested · positions) */
 .hero-strip-6 { grid-template-columns: 1.5fr repeat(5, 1fr); }
 @media (max-width: 1439px) {
-  .hero-strip-6 { grid-template-columns: 1.5fr repeat(3, 1fr); }
-  .hero-strip-6 .hero-cell.primary { grid-column: 1 / -1; }
+  .hero-strip-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
   .hero-strip { grid-template-columns: 1fr 1fr; }

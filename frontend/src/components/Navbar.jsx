@@ -18,7 +18,7 @@ import { useTradingMode } from '../context/TradingModeContext';
 function LiveClock() {
   const [time, setTime] = useState('');
   useEffect(() => {
-    const tick = () => setTime(new Date().toLocaleTimeString('en-IN', { hour12: false }));
+    const tick = () => setTime(new Date().toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' }));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
@@ -74,6 +74,11 @@ export default function Navbar({ onMenuToggle, menuOpen }) {
   // Global ⌘K / Ctrl+K
   useEffect(() => {
     function onKey(e) {
+      if (e.key === 'Escape') {
+        setUserOpen(false);
+        setNotifOpen(false);
+        if (menuOpen) onMenuToggle();
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((o) => !o);
@@ -81,7 +86,7 @@ export default function Navbar({ onMenuToggle, menuOpen }) {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [menuOpen, onMenuToggle]);
 
   const unseen = Math.max(0, trades.length - seenCount);
 
@@ -113,9 +118,9 @@ export default function Navbar({ onMenuToggle, menuOpen }) {
       </button>
 
       {/* Brand */}
-      <Link to="/" className="flex items-center gap-2" style={{ textDecoration: 'none', flexShrink: 0 }} aria-label="SYSTRA home">
-        <BrandMark size={27} />
-        <span className="nb-brand-text" style={{ fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.07em' }}>
+      <Link to="/" className="nb-brand flex items-center gap-2" style={{ textDecoration: 'none', flexShrink: 0 }} aria-label="SYSTRA home">
+        <BrandMark size={32} />
+        <span className="nb-brand-text" style={{ fontFamily: 'var(--font-ui)', fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.07em' }}>
           SYSTRA
         </span>
       </Link>
@@ -127,7 +132,7 @@ export default function Navbar({ onMenuToggle, menuOpen }) {
         aria-label="Search symbols and pages (Ctrl+K)"
         style={{ marginLeft: 10 }}
       >
-        <Search size={13} />
+        <Search size={16} />
         <span className="nb-search-text">Search symbols, pages…</span>
         <span className="kbd">⌘K</span>
       </button>
@@ -173,13 +178,13 @@ export default function Navbar({ onMenuToggle, menuOpen }) {
             aria-expanded={notifOpen}
             onClick={() => setNotifOpen((o) => { if (!o) setSeenCount(trades.length); return !o; })}
           >
-            <Bell size={13} />
+            <Bell size={16} />
             {unseen > 0 && (
               <span className="status-badge-count" aria-hidden="true">{unseen > 9 ? '9+' : unseen}</span>
             )}
           </button>
           {notifOpen && (
-            <div className="nb-menu" style={{ width: 290, maxHeight: 340, overflowY: 'auto' }} role="menu">
+            <div className="nb-menu nb-notifications" style={{ width: 290, maxHeight: 340, overflowY: 'auto' }} role="menu">
               <div className="nb-menu-head ui-between">
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Trade alerts</span>
                 <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>this session</span>

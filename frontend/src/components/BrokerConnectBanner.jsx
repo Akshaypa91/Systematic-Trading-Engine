@@ -94,11 +94,11 @@ export default function BrokerConnectBanner({ style }) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 16px', borderRadius: 10, marginBottom: 16,
+    <div className="broker-prompt" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '9px 14px', borderRadius: 10, marginBottom: 16,
       background: 'color-mix(in srgb, var(--green) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--green) 26%, transparent)', ...style }}>
       <PlugZap size={16} style={{ color: 'var(--green)' }} />
       <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-        Connect your Upstox account to enable live market data and real-money trading.
+        Connect Upstox for broker quotes and live trading.
       </span>
       <div style={{ marginLeft: 'auto' }}>
         <ConnectUpstoxButton />

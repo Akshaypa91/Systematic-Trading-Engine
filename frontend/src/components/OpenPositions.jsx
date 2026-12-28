@@ -48,6 +48,7 @@ export default function OpenPositions({ openPositions }) {
 
   return (
     <DataTable
+      sortable pageSize={10}
       columns={columns}
       rows={rows}
       rowKey={(r) => r.symbol}
