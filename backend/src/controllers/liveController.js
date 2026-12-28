@@ -281,8 +281,8 @@ async function getCharges(req, res) {
 // ── GET /api/live/positions ───────────────────────────────────────────────────
 async function getPositions(req, res) {
   try {
-    const data = await lts.getPositions(uid(req));
-    return res.json({ success: true, data });
+    const data = await lts.getPositions(uid(req), { accountView: true });
+    return res.json({ success: true, data, sandbox: broker.isSandbox() });
   } catch (err) {
     return _sendErr(res, err);
   }
@@ -291,8 +291,8 @@ async function getPositions(req, res) {
 // ── GET /api/live/orders ──────────────────────────────────────────────────────
 async function getOrders(req, res) {
   try {
-    const data = await lts.getOrders(uid(req));
-    return res.json({ success: true, data });
+    const book = await lts.getOrders(uid(req), { accountView: true });
+    return res.json({ success: true, ...book });
   } catch (err) {
     return _sendErr(res, err);
   }
@@ -475,16 +475,13 @@ async function getStatus(req, res) {
     const [flag] = await db.query(
       "SELECT flag_value FROM system_flags WHERE flag_key='live_trading_enabled' LIMIT 1"
     );
-    // The OAuth flow stores the token in memory (upstoxAuth), not in
-    // broker_accounts — so a DB-only check reports "not connected" even when a
-    // valid live session exists. Treat an authenticated in-memory token as
-    // linked too, so mode-gating and the "connected" banners are accurate.
-    const brokerLinked = !!rows[0]?.is_active || upstoxAuth.isAuthenticated();
+    const brokerLinked = upstoxAuth.isOwnedBy(userId) && upstoxAuth.isAuthenticated();
     return res.json({
       success: true,
       brokerLinked,
-      broker:              rows[0]?.provider || (upstoxAuth.isAuthenticated() ? 'upstox' : null),
-      tradingMode:         modeRows[0]?.trading_mode || 'PAPER',
+      sandbox: broker.isSandbox(),
+      broker: brokerLinked ? rows[0]?.provider || 'upstox' : null,
+      tradingMode:         String(modeRows[0]?.trading_mode || 'PAPER').toUpperCase(),
       killSwitch:          flag[0]?.flag_value === 'false',
     });
   } catch (err) {

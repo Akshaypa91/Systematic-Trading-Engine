@@ -31,6 +31,7 @@ console.log(`  ${checked} files OK\n`);
 
 // ── 2. Run offline unit-test scripts ──────────────────────────────────────────
 const SUITES = [
+  'scripts/test-workspace.js',
   'scripts/test-corp-actions.js',
   'scripts/test-corp-loader.js',
   'scripts/test-strategy-parity.js',

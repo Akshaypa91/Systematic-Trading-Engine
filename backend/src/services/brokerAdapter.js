@@ -256,15 +256,28 @@ async function getFunds(userId) {
   return res.data?.data || {};
 }
 
-// ── getHoldings ───────────────────────────────────────────────────────────────
-// GET /v2/portfolio/long-term-holdings → delivery holdings for the portfolio view.
-async function getHoldings(userId) {
-  const token = await _orderToken(userId);
-  let res;
-  try { res = await axios.get(`${ORDER_BASE}/portfolio/long-term-holdings`, { headers: _headers(token), timeout: TIMEOUT }); }
-  catch (e) { throw _brokerError(e, 'holdings'); }
-  return res.data?.data || [];
+// Account views use the signed-in owner's read API. Keep these separate from
+// execution snapshots: sandbox exits/cancels must never target this book.
+async function accountList(userId, path, label) {
+  const token = upstoxAuth.isOwnedBy(userId) && upstoxAuth.getAccessToken();
+  if (!token) throw Object.assign(new Error('Reconnect your Upstox account'), {
+    statusCode: 409, code: 'BROKER_AUTH',
+  });
+  let response;
+  try {
+    response = await axios.get(BASE + path, { headers: _headers(token), timeout: TIMEOUT });
+  } catch (err) { throw _brokerError(err, label); }
+  if (!Array.isArray(response.data?.data)) {
+    throw Object.assign(new Error('Invalid Upstox ' + label + ' response'), {
+      statusCode: 502, code: 'BROKER_RESPONSE',
+    });
+  }
+  return response.data.data;
 }
+
+const getAccountPositions = userId => accountList(userId, '/portfolio/short-term-positions', 'positions');
+const getHoldings = userId => accountList(userId, '/portfolio/long-term-holdings', 'holdings');
+const getAccountOrders = userId => accountList(userId, '/order/retrieve-all', 'order book');
 
 // ── getProfile ────────────────────────────────────────────────────────────────
 // GET /v2/user/profile → account identity for the Broker Status Card.
@@ -280,5 +293,5 @@ async function getProfile(userId) {
 
 module.exports = {
   placeOrder, cancelOrder, getOrderBook, getPositions, getFunds, getProfile, getHoldings, getCharges,
-  isSandbox,
+  isSandbox, getAccountPositions, getAccountOrders,
 };

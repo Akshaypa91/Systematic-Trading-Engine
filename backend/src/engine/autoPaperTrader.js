@@ -68,6 +68,7 @@ const REAL_SOURCE = /^LIVE_|^UPSTOX/i;
 async function _price(symbol) {
   try {
     const r = await marketData.getLivePrice(symbol);
+    if (r?.stale) return null;
     const p = Number(r?.price);
     if (!(Number.isFinite(p) && p > 0)) return null;
     const src = String(r?.source || '');

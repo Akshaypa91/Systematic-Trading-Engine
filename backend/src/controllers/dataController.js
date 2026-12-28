@@ -42,7 +42,7 @@ async function getQuote(req, res) {
         symbol:    result.symbol,
         lastPrice: result.price,
         price:     result.price,
-        source:    result.source,
+        source:    result.stale ? 'STALE' : result.source,
         fetchedAt: result.timestamp,
         // OHLC not available on Twelve Data free /price endpoint
         open: null, high: null, low: null,

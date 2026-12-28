@@ -32,7 +32,7 @@ function Confirm({ title, body, confirmLabel, danger, onConfirm, onCancel, busy 
   );
 }
 
-export default function RiskEmergencyPanel({ onToast }) {
+export default function RiskEmergencyPanel({ onToast, readOnly = false }) {
   const [kill,   setKill]     = useState(false);
   const [draft,  setDraft]    = useState({});
   const [saving, setSaving]   = useState(false);
@@ -75,7 +75,7 @@ export default function RiskEmergencyPanel({ onToast }) {
   }
 
   const CONFIRMS = {
-    'stop':       { title: 'Emergency Stop', body: 'This engages the kill switch, cancels all open orders, squares off all positions, and forces PAPER mode. Continue?', confirmLabel: 'STOP EVERYTHING' },
+    'stop':       { title: 'Emergency Stop', body: readOnly ? 'Engage the kill switch for the configured engine. This cannot close real broker positions in sandbox mode.' : 'This engages the kill switch, cancels all open orders, squares off all positions, and forces PAPER mode. Continue?', confirmLabel: 'STOP EVERYTHING' },
     'square-off': { title: 'Square Off All', body: 'Market-exit every open position immediately. This cannot be undone.', confirmLabel: 'Square Off All' },
     'cancel-all': { title: 'Cancel All Orders', body: 'Cancel every open/pending order at the broker.', confirmLabel: 'Cancel All' },
   };
@@ -93,7 +93,7 @@ export default function RiskEmergencyPanel({ onToast }) {
           <Power size={14} style={{ color: kill ? 'var(--red)' : 'var(--text-muted)' }} />
           <div style={{ lineHeight: 1.2 }}>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: kill ? 'var(--red)' : 'var(--text-primary)' }}>Kill Switch</div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{kill ? 'ENGAGED — live orders blocked' : 'Live trading allowed'}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{kill ? 'ENGAGED — live orders blocked' : readOnly ? 'Account view only' : 'Kill switch off'}</div>
           </div>
         </div>
         <button onClick={toggleKill} style={{ padding: '6px 14px', borderRadius: 99, fontSize: 11, fontWeight: 700, cursor: 'pointer', background: kill ? 'color-mix(in srgb, var(--green) 14%, transparent)' : 'color-mix(in srgb, var(--red) 14%, transparent)', border: `1px solid ${kill ? 'color-mix(in srgb, var(--green) 40%, transparent)' : 'color-mix(in srgb, var(--red) 40%, transparent)'}`, color: kill ? 'var(--green)' : 'var(--red)' }}>
@@ -117,8 +117,8 @@ export default function RiskEmergencyPanel({ onToast }) {
 
       {/* Emergency actions */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <button onClick={() => setConfirm('square-off')} style={emBtn('var(--amber)')}><LogOut size={12} /> Exit All</button>
-        <button onClick={() => setConfirm('cancel-all')} style={emBtn('var(--amber)')}><Ban size={12} /> Cancel All</button>
+        <button disabled={readOnly} onClick={() => setConfirm('square-off')} style={emBtn('var(--amber)')}><LogOut size={12} /> Exit All</button>
+        <button disabled={readOnly} onClick={() => setConfirm('cancel-all')} style={emBtn('var(--amber)')}><Ban size={12} /> Cancel All</button>
         <button onClick={() => setConfirm('stop')} style={{ ...emBtn('var(--red)'), gridColumn: '1 / -1' }}><Power size={13} /> EMERGENCY STOP</button>
       </div>
 

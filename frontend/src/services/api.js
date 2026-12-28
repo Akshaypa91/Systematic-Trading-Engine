@@ -30,7 +30,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       const url = error.config?.url || '';
       const isAuthCall = AUTH_ENDPOINTS.some((p) => url.includes(p));
-      if (!isAuthCall) {
+      const brokerRejected = error.response?.data?.error === 'BROKER_AUTH';
+      if (!isAuthCall && !brokerRejected) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         if (window.location.pathname !== '/login') {

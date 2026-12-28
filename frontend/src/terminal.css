@@ -307,3 +307,79 @@ html[data-theme] .data-table thead th {font:500 12px var(--font-ui);text-transfo
   .account-setup>span {flex:1}
   .account-setup svg {display:none}
 }
+
+/* Trading workspaces */
+.book-heading,.book-actions,.order-controls,.order-tabs,.order-search {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.book-heading {margin-bottom:20px;gap:14px}
+.book-heading h1 {font:600 26px/1.2 var(--font-ui);letter-spacing:-.035em;color:var(--text-primary)}
+.book-heading p,.trade-watch p,.book-empty p,.book-note {
+  font:400 13px/1.5 var(--font-ui);color:var(--text-secondary)
+}
+.book-heading p,.trade-watch p {margin-top:4px}
+.book-icon,.book-empty>svg {
+  display:grid;place-items:center;background:color-mix(in srgb,var(--cyan) 9%,transparent);
+  border-radius:11px;width:44px;height:44px;color:var(--cyan)
+}
+.book-actions {margin-left:auto}
+.book-actions .btn,.order-search {
+  border:1px solid var(--border);background:var(--bg-card);border-radius:8px;
+  padding:8px 12px;font:500 13px var(--font-ui);min-height:36px
+}
+.book-actions .btn:hover {border-color:var(--cyan)}
+.book-tag,.book-warning {
+  background:color-mix(in srgb,var(--amber) 8%,var(--bg-card));
+  border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border));
+  padding:6px 10px;border-radius:7px;font:500 12px/1.5 var(--font-ui);color:var(--text-primary)
+}
+.book-warning {margin-bottom:16px;padding:12px 16px;font-size:14px}
+.trade-overview,.trade-accounts {
+  display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(310px,31%);margin-top:16px
+}
+.trade-accounts {align-items:start}
+.trade-accounts>*,.trade-right,.order-book,.paper-desk .card {min-width:0}
+.trade-watch {padding:18px;min-width:0;display:flex;flex-direction:column}
+.trade-watch h2,.book-empty h2 {font:600 17px/1.4 var(--font-ui);color:var(--text-primary)}
+.trade-watch .watch-scroll {margin-top:12px;overflow:auto;max-height:390px;scrollbar-width:thin}
+.order-controls {padding:14px;justify-content:space-between;border-bottom:1px solid var(--border)}
+.order-tabs {gap:4px}
+.order-tabs button {
+  font:500 13px var(--font-ui);text-transform:capitalize;color:var(--text-secondary);
+  background:none;border:none;padding:9px 11px;border-radius:7px;cursor:pointer
+}
+.order-tabs span {font-variant-numeric:tabular-nums;margin-left:4px;font-size:12px}
+.order-tabs button:hover {background:var(--bg-elevated)}
+.order-tabs [aria-pressed=true] {color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent)}
+.order-search {flex-wrap:nowrap;min-width:0;color:var(--text-muted)}
+.order-search input {background:none;border:none;color:var(--text-primary);font:inherit;min-width:0;flex:1;outline:none}
+.order-search:focus-within {border-color:var(--cyan)}
+.book-empty {display:grid;justify-items:center;text-align:center;gap:8px;padding:64px 20px}
+.book-empty>svg {padding:10px;margin-bottom:4px}
+.book-empty a {color:var(--cyan);font-weight:600;margin-top:8px}
+.paper-desk .stagger-3>.flex {flex-wrap:wrap;gap:10px}
+.paper-desk .stagger-3 button[aria-pressed] {min-height:28px;font-size:11px!important}
+.paper-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.paper-stats .card {padding:16px!important}
+.paper-stats .section-label {font:500 13px var(--font-ui)}
+.paper-stats .num-flip {font:600 24px/1.2 var(--font-ui)!important;letter-spacing:-.025em}
+@media(max-width:1050px) {
+  .trade-overview,.trade-accounts {grid-template-columns:minmax(0,1fr)}
+  .trade-grid .trade-right {order:0}
+  .paper-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  .book-icon {display:none}
+  .book-actions {margin:0;gap:8px}
+  .book-heading h1 {font-size:23px}
+  .order-tabs {width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .order-tabs button {padding:10px 2px;font-size:12px}
+  .order-search {width:100%;font-size:16px}
+  .paper-stats {gap:8px}
+  .paper-stats .card {padding:12px!important}
+  .paper-stats .num-flip {font-size:19px!important}
+  .paper-stats .flex>div {display:none}
+  .paper-desk .signal-mix {flex-wrap:wrap;justify-content:space-between;padding:12px!important;gap:8px!important}
+  .signal-mix>div:first-of-type {order:3;flex-basis:100%!important}
+  .paper-desk .dash-grid-2>.card,.paper-desk .stagger-3,.paper-desk .stagger-4 {padding:12px!important}
+}

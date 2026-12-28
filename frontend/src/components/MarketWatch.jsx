@@ -85,7 +85,7 @@ export default function MarketWatch({ symbols = [], selected, onSelect }) {
         const tick = prices[sym];
         const lc   = closes[sym];
         const live = tick?.price != null;
-        const source = live ? (tick.source === 'SIM' ? 'Simulated' : tick.source || 'Feed')
+        const source = live ? (tick.source === 'SIM' ? 'Simulated' : tick.source?.replace(/^LIVE_/, '').replace(/_/g, ' ') || 'Feed')
           : lc ? 'Close' : 'Unavailable';
         const shown = live ? tick.price : lc?.close;
         const spark = live && (history[sym]?.length || 0) > 1 ? history[sym] : (lc?.spark || []);

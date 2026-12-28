@@ -292,8 +292,8 @@ async function getCharges(userId, params) {
 
 // ── Read-only sync ────────────────────────────────────────────────────────────
 // Normalize Upstox short-term positions → the fields the Positions UI needs.
-async function getPositions(userId) {
-  const raw = await broker.getPositions(userId);
+async function getPositions(userId, { accountView = false } = {}) {
+  const raw = await (accountView ? broker.getAccountPositions(userId) : broker.getPositions(userId));
   return (raw || []).map(p => {
     const qty      = _n(p.quantity ?? p.net_quantity ?? p.day_buy_quantity - p.day_sell_quantity);
     const avg      = _n(p.average_price ?? p.buy_price ?? p.average_buy_price);
@@ -322,14 +322,15 @@ async function getPositions(userId) {
 async function getFundsNormalized(userId) {
   const raw = await broker.getFunds(userId);
   const eq  = raw?.equity || raw || {};
-  const available = _n(eq.available_margin);
-  const used      = _n(eq.used_margin);
+  const amount = value => value != null && value !== '' && Number.isFinite(+value) ? +value : null;
+  const available = amount(eq.available_margin);
+  const used = amount(eq.used_margin);
   return {
     availableCash:  available,
     usedMargin:     used,
-    collateral:     _n(eq.collateral),
+    collateral:     amount(eq.collateral),
     buyingPower:    available,                 // cash available to deploy
-    openingBalance: _n(eq.opening_balance ?? (available + used)),
+    openingBalance: amount(eq.opening_balance),
     raw:            eq,
   };
 }
@@ -422,9 +423,15 @@ function _normStatus(s) {
   return String(s || 'PENDING').toUpperCase();
 }
 
+function orderStatus(b) {
+  const status = _normStatus(b.status);
+  return status === 'PENDING' && +b.filled_quantity > 0 && +b.filled_quantity < +b.quantity
+    ? 'PARTIAL' : status;
+}
+
 // Merge live broker order book (source of truth for fills) with our DB audit
 // rows. Falls back to DB-only if the broker call fails.
-async function getOrders(userId) {
+async function getOrders(userId, { accountView = false } = {}) {
   const [dbOrders] = await db.query(
     `SELECT id, broker_order_id, symbol, side, qty, price, trigger_price, order_type,
             product, validity, status, sandbox, created_at
@@ -436,11 +443,18 @@ async function getOrders(userId) {
   ));
 
   let brokerBook = [];
-  try { brokerBook = await broker.getOrderBook(userId); } catch (_) { /* DB-only fallback */ }
-  const byId = new Map(brokerBook.map(o => [o.order_id, o]));
-
-  return dbOrders.map(o => {
-    const b = o.broker_order_id ? byId.get(o.broker_order_id) : null;
+  let synced = false;
+  const sandbox = broker.isSandbox();
+  try {
+    brokerBook = accountView ? await broker.getAccountOrders(userId) : await broker.getOrderBook(userId);
+    synced = true;
+  } catch (_) { /* serve saved rows with an explicit sync indicator */ }
+  const byId = new Map(brokerBook.filter(o => o.order_id).map(o => [String(o.order_id), o]));
+  const result = dbOrders.map(o => {
+    const id = String(o.broker_order_id);
+    const sameBook = Boolean(o.sandbox) === (accountView ? false : sandbox);
+    const b = sameBook && o.broker_order_id ? byId.get(id) : null;
+    if (b) byId.delete(id);
     return {
       id:            o.id,
       brokerOrderId: o.broker_order_id,
@@ -453,7 +467,8 @@ async function getOrders(userId) {
       product:       o.product ?? null,
       validity:      o.validity ?? null,
       sandbox:       !!o.sandbox,
-      status:        _normStatus(b?.status || o.status),
+      status:        b ? orderStatus(b) : _normStatus(o.status),
+      cancellable:   !!b && !sandbox && !o.sandbox,
       filledQty:     b?.filled_quantity ?? null,
       avgPrice:      b?.average_price ?? null,
       exchange:      b?.exchange ?? null,
@@ -461,6 +476,17 @@ async function getOrders(userId) {
       createdAt:     o.created_at,
     };
   });
+  if (!accountView) return result;
+  // Orders entered outside this application have no local audit row.
+  for (const [id, b] of byId) {
+    result.push({
+      id: 'upstox-' + id, brokerOrderId: id, symbol: b.trading_symbol || b.tradingsymbol,
+      side: b.transaction_type, qty: b.quantity, filledQty: b.filled_quantity,
+      price: b.price, avgPrice: b.average_price, product: b.product, orderType: b.order_type,
+      status: orderStatus(b), exchangeTime: b.order_timestamp, sandbox: false, cancellable: false,
+    });
+  }
+  return { data: result, synced, sandbox };
 }
 
 // ── Execution quality (slippage) ──────────────────────────────────────────────
