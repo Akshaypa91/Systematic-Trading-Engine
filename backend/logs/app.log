@@ -57280,3 +57280,14 @@
 {"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-28 18:20:49.697"}
 {"level":"info","message":"[CorpLoader] WIPRO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-28 18:20:49.860"}
 {"level":"info","message":"[Scheduler] Corp-actions sync: 28 action(s) saved across 50 symbols (0 fetch errors)","timestamp":"2026-12-28 18:20:49.861"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-28 18:33:39.989"}
+{"level":"warn","message":"[MarketData] NSE BAJFINANCE: Request failed with status code 403","timestamp":"2026-12-28 18:33:40.185"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-28 18:33:40.406"}
+{"level":"warn","message":"[MarketData] Finnhub BAJFINANCE: Finnhub bad price 0","timestamp":"2026-12-28 18:33:40.673"}
+{"level":"warn","message":"[MarketData] NSE KOTAKBANK: Request failed with status code 403","timestamp":"2026-12-28 18:33:40.724"}
+{"level":"warn","message":"[MarketData] Finnhub KOTAKBANK: Finnhub bad price 0","timestamp":"2026-12-28 18:33:41.302"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-28 18:33:44.240"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-28 18:33:44.240"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-28 18:33:44.693"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-28 18:33:44.693"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-28 18:44:21.336"}

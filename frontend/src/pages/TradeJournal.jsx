@@ -1,7 +1,9 @@
+import DeskHeader from '../components/DeskHeader';
+import { ReviewState } from '../components/ReviewPanel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppShell from '../components/AppShell';
 import { tradeJournalAPI, simAPI } from '../services/api';
-import { BookOpen, RefreshCw, Save, Trash2, PenLine, X } from 'lucide-react';
+import { BookOpen, Save, Trash2, PenLine, X } from 'lucide-react';
 
 const emptyForm = {
   symbol: '',
@@ -87,7 +89,7 @@ export default function TradeJournal() {
       side: sideOf(t),
       tradeId: t.id,
     });
-    document.getElementById('journal-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('journal-form')?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
   async function submit(e) {
@@ -123,21 +125,9 @@ export default function TradeJournal() {
   return (
     <AppShell>
       <main className="page-content journal-page">
-        <div className="journal-header">
-          <div>
-            <div className="journal-title-row">
-              <BookOpen size={18} style={{ color: 'var(--cyan)' }} />
-              <h1>Trade Journal</h1>
-            </div>
-            <p className="font-mono">Reasoning, screenshots, lessons, and post-trade review</p>
-          </div>
-          <button onClick={load} className="btn btn-ghost" disabled={loading}>
-            <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-            Refresh
-          </button>
-        </div>
+        <DeskHeader icon={BookOpen} title="Trade Journal" subtitle="Personal notes, screenshots and reflections" refresh={load} busy={loading} />
 
-        {error && <div className="journal-error">{error}</div>}
+        {error && <div className="journal-error" role="alert">{error}</div>}
 
         {/* Stats appear once there's something to summarise. Four tiles reading
             "0 / – / 0 / 0" made the page look broken on every first visit. */}
@@ -152,7 +142,7 @@ export default function TradeJournal() {
 
         <div className="journal-layout">
           <form id="journal-form" className="card journal-form" onSubmit={submit}>
-            <h2>{form.tradeId ? `Journal ${form.symbol} ${form.side}` : 'New Journal Entry'}</h2>
+            <h2><PenLine size={16} aria-hidden="true" />{form.tradeId ? `Journal ${form.symbol} ${form.side}` : 'New entry'}</h2>
 
             {/* Linked-trade chip: makes it obvious this note is attached to a
                 real fill (trade_journal.trade_id), not a free-floating note. */}
@@ -167,7 +157,7 @@ export default function TradeJournal() {
             <div className="journal-form-grid">
               <label>
                 Symbol
-                <input value={form.symbol} onChange={e => updateField('symbol', e.target.value)} placeholder="RELIANCE" required />
+                <input value={form.symbol} onChange={e => updateField('symbol', e.target.value)} placeholder="Symbol" required />
               </label>
               <label>
                 Side
@@ -177,41 +167,44 @@ export default function TradeJournal() {
                 </select>
               </label>
               <label>
-                Confidence
+                Confidence (%)
                 <input type="number" min="0" max="100" value={form.confidenceScore} onChange={e => updateField('confidenceScore', e.target.value)} placeholder="0-100" />
               </label>
               <label>
                 Tags
-                <input value={form.tags} onChange={e => updateField('tags', e.target.value)} placeholder="breakout, discipline" />
+                <input value={form.tags} onChange={e => updateField('tags', e.target.value)} placeholder="Separate with commas" />
+              </label>
+            </div>
+            <div className="journal-writing">
+              <label>
+                Entry reason
+                <textarea value={form.entryReason} onChange={e => updateField('entryReason', e.target.value)} rows={2} placeholder="What did you observe?" />
+              </label>
+              <label>
+                Exit reason
+                <textarea value={form.exitReason} onChange={e => updateField('exitReason', e.target.value)} rows={2} placeholder="What changed?" />
+              </label>
+              <label>
+                Notes
+                <textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} rows={2} placeholder="Add context" />
+              </label>
+              <label>
+                Lessons learned
+                <textarea value={form.lessonsLearned} onChange={e => updateField('lessonsLearned', e.target.value)} rows={2} placeholder="What stood out?" />
               </label>
             </div>
             <label>
-              Entry Reason
-              <textarea value={form.entryReason} onChange={e => updateField('entryReason', e.target.value)} rows={3} placeholder="Why this trade was valid" />
-            </label>
-            <label>
-              Exit Reason
-              <textarea value={form.exitReason} onChange={e => updateField('exitReason', e.target.value)} rows={2} placeholder="What invalidated or completed the setup" />
-            </label>
-            <label>
-              Notes
-              <textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} rows={3} placeholder="Execution, psychology, sizing, context" />
-            </label>
-            <label>
               Screenshot URL
-              <input value={form.screenshotUrl} onChange={e => updateField('screenshotUrl', e.target.value)} placeholder="https://..." />
+              <input type="url" value={form.screenshotUrl} onChange={e => updateField('screenshotUrl', e.target.value)} placeholder="https://..." />
             </label>
-            <label>
-              Lessons Learned
-              <textarea value={form.lessonsLearned} onChange={e => updateField('lessonsLearned', e.target.value)} rows={3} placeholder="What to repeat or avoid next time" />
-            </label>
-            <button className="btn btn-cyan" disabled={saving}>
+            <button className="btn btn-solid" disabled={saving}>
               <Save size={14} />
               {saving ? 'Saving...' : 'Save Entry'}
             </button>
           </form>
 
-          <section className="journal-list">
+          <section className="journal-list" aria-label="Journal history">
+            <h2>Journal history</h2>
             {topTags.length > 0 && (
               <div className="card journal-tags">
                 <span className="section-label">Top Tags</span>
@@ -262,20 +255,12 @@ export default function TradeJournal() {
               </div>
             )}
 
-            {loading ? (
-              <div className="card journal-empty">Loading journal...</div>
-            ) : entries.length === 0 ? (
-              <div className="card journal-empty">
-                <BookOpen size={24} style={{ color: 'var(--text-dim)', marginBottom: 10 }} />
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  No entries yet
-                </p>
-                <p style={{ fontSize: 11.5, lineHeight: 1.6, maxWidth: 380, margin: '0 auto' }}>
-                  {unjournaled.length > 0
-                    ? 'Pick a trade above to write up why you took it — reviewing your own reasoning is the fastest way to find repeated mistakes.'
-                    : 'Once you place paper trades they appear here to annotate. You can also write a standalone note using the form.'}
-                </p>
-              </div>
+            {loading && !entries.length ? (
+              <ReviewState loading title="Loading journal…" />
+            ) : error && !entries.length ? null : !entries.length ? (
+              <ReviewState icon={BookOpen} title="No entries yet">
+                Your saved notes, tags and screenshot links will appear here.
+              </ReviewState>
             ) : entries.map(entry => (
               <article key={entry.id} className="card journal-entry">
                 <div className="journal-entry-head">
@@ -283,7 +268,7 @@ export default function TradeJournal() {
                     <strong>{entry.symbol}</strong>
                     <span className={`badge ${entry.side === 'SELL' ? 'badge-sell' : 'badge-buy'}`}>{entry.side || 'TRADE'}</span>
                   </div>
-                  <button className="btn btn-ghost" onClick={() => remove(entry.id)} title="Delete journal entry">
+                  <button className="btn btn-ghost" onClick={() => { if (window.confirm("Delete this journal entry permanently?")) remove(entry.id); }} aria-label="Delete journal entry" title="Delete journal entry">
                     <Trash2 size={13} />
                   </button>
                 </div>
