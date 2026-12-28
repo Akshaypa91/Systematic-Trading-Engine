@@ -11,11 +11,12 @@ export default function MonthlyReturns({ trades = [], initialCapital = 1000000 }
   const { years, byKey, maxAbs } = useMemo(() => {
     const byKey = {};
     for (const t of trades) {
-      const d = new Date(t.exitDate || t.exit_date || t.entryDate || t.entry_date || 0);
+      const d = new Date(t.exitDate || t.exit_date);
       if (Number.isNaN(d.getTime())) continue;
-      const pnl = n(t.pnlAmount ?? t.pnl_amount);
+      const pnl = n(t.pnlAmount ?? t.pnl_amount ?? t.pnl);
       if (pnl == null) continue;
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const ist = new Date(d.getTime()+330*60000);
+      const key = `${ist.getUTCFullYear()}-${ist.getUTCMonth()}`;
       byKey[key] = (byKey[key] || 0) + pnl;
     }
     const years = [...new Set(Object.keys(byKey).map((k) => k.split('-')[0]))].sort();

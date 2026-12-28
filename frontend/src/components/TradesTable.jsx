@@ -30,14 +30,14 @@ export default function TradesTable({ trades = [], loading = false, pageSize = 1
     {
       key: 'pnlAmount', label: 'P&L ₹', align: 'right',
       render: (t) => {
-        const pnl = num(t.pnlAmount ?? t.pnl_amount);
+        const pnl = num(t.pnlAmount ?? t.pnl_amount ?? t.pnl);
         return (
           <span className="num" style={{ fontWeight: 600, color: pnl == null ? 'var(--text-muted)' : pnl >= 0 ? 'var(--green)' : 'var(--red)' }}>
             {pnl != null ? `${pnl >= 0 ? '+' : ''}₹${pnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'}
           </span>
         );
       },
-      sortValue: (t) => num(t.pnlAmount ?? t.pnl_amount) ?? 0,
+      sortValue: (t) => num(t.pnlAmount ?? t.pnl_amount ?? t.pnl) ?? 0,
     },
   ];
 

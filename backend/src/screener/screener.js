@@ -124,7 +124,7 @@ async function runScreener(symbols, opts = {}) {
 
   // ── Optional filter ───────────────────────────────────────────────────
   let filtered = ranked;
-  if (filter === 'BUY_CANDIDATES')  filtered = ranked.filter(s => s.zScore < -1.5 || s.rsi < 35);
+  if (filter === 'BUY_CANDIDATES')  filtered = ranked.filter(s => s.zScore < -1.5 || (s.rsi != null && s.rsi < 35));
   if (filter === 'SELL_CANDIDATES') filtered = ranked.filter(s => s.zScore >  1.5 || s.rsi > 65);
 
   const elapsed = Date.now() - start;
@@ -175,11 +175,11 @@ async function scoreSymbol(symbol, minBars) {
     const mrScore   = Math.abs(zScore);   // larger deviation → higher opportunity
 
     // ── RSI ───────────────────────────────────────────────────────────────
-    const rsiVal    = mu.rsi(closes, 14);
+    const rsiVal    = closes.every(c => c === latest) ? null : mu.rsi(closes, 14);
 
     // ── Moving averages (for the detail panel) ────────────────────────────
-    const maFast    = closes.length >= 5  ? mu.mean(closes.slice(-20)) : null;
-    const maSlow    = closes.length >= 10 ? mu.mean(closes.slice(-50)) : null;
+    const maFast    = closes.length >= 20 ? mu.mean(closes.slice(-20)) : null;
+    const maSlow    = closes.length >= 50 ? mu.mean(closes.slice(-50)) : null;
 
     return {
       symbol,
@@ -188,7 +188,7 @@ async function scoreSymbol(symbol, minBars) {
       volatility: parseFloat(annualVol.toFixed(6)),
       mrScore:    parseFloat(mrScore.toFixed(6)),
       zScore:     parseFloat(zScore.toFixed(4)),
-      rsi:        rsiVal ? parseFloat(rsiVal.toFixed(2)) : null,
+      rsi:        rsiVal != null ? parseFloat(rsiVal.toFixed(2)) : null,
       maFast:     maFast != null ? parseFloat(maFast.toFixed(2)) : null,
       maSlow:     maSlow != null ? parseFloat(maSlow.toFixed(2)) : null,
     };

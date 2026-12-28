@@ -108,6 +108,9 @@ async function runBacktest(req, res) {
       aggrMethod,
     });
 
+    const equityCurveSample = equityCurve
+      .filter((_, i) => i % 5 === 0 || i === equityCurve.length - 1)
+      .map(v => Number(v.toFixed(2)));
     // Persist run summary
     let runId = null;
     try {
@@ -125,7 +128,7 @@ async function runBacktest(req, res) {
         summary.annualisedReturnPct, summary.sharpeRatio, summary.maxDrawdownPct,
         summary.winRatePct, summary.totalTrades, summary.winningTrades, summary.losingTrades,
         summary.avgWinPct, summary.avgLossPct, summary.profitFactor,
-        JSON.stringify({ stopLossPct, takeProfitPct, riskPerTrade }),
+        JSON.stringify({ stopLossPct, takeProfitPct, riskPerTrade, equityCurveSample }),
       ]);
       runId = runResult.insertId;
 
@@ -161,10 +164,7 @@ async function runBacktest(req, res) {
       summary,
       trades,
       equityCurveLength: equityCurve.length,
-      // Step-5 downsample — consistent with walk-forward optimizer output
-      equityCurveSample: equityCurve
-        .filter((_, i) => i % 5 === 0)
-        .map(v => parseFloat(v.toFixed(2))),
+      equityCurveSample,
     });
   } catch (err) {
     logger.error(`[BtCtrl] runBacktest error: ${err.message}`);

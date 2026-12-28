@@ -3,6 +3,7 @@
 // (RSI / MA trend / SMA / Bollinger), optional levels (entry/target/SL/R:R
 // — rendered only when the engine provides them), strategy component tags,
 // and one-tap BUY/SELL. Data flow and trade wiring unchanged from v1.
+import { signalSource } from '../utils/research.mjs';
 import { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, Activity, Clock3 } from 'lucide-react';
 import { manualTradeAPI } from '../services/api';
@@ -44,7 +45,8 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
   if (!s) return null;
 
   const sig = s.signal || 'UNAVAILABLE';
-  const canTrade = s.source === 'LIVE' && s.currentPrice > 0 && !s.error;
+  const source = signalSource(s);
+  const canTrade = source === 'LIVE' && s.currentPrice > 0 && !s.error;
 
   // How fresh is the price this card is built on? The old code had two states,
   // LIVE and SIM, and SIM meant "invented". There is no invented state any more;
@@ -56,7 +58,7 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
     STALE:      { text: 'STALE',      color: 'var(--amber)', title: 'Last real quote — the feed has not updated recently' },
     LAST_CLOSE: { text: 'LAST CLOSE', color: 'var(--amber)', title: 'Previous session close — no live feed connected' },
   };
-  const badge = SOURCE_BADGE[String(s.source || '').toUpperCase()]
+  const badge = SOURCE_BADGE[String(source || '').toUpperCase()]
     || { text: 'NO DATA', color: 'var(--text-muted)', title: 'No usable price for this symbol' };
 
   const rsi = s.rsi != null ? Number(s.rsi) : null;
@@ -69,7 +71,8 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
   const Icon = sig === 'BUY' ? TrendingUp : sig === 'SELL' ? TrendingDown : Minus;
 
   const rsiColor = rsi != null ? (rsi < 30 ? 'var(--green)' : rsi > 70 ? 'var(--red)' : 'var(--text-primary)') : undefined;
-  const bull = sma20 != null && sma50 != null ? sma20 > sma50 : null;
+  const flat = sma20 != null && sma20 === sma50;
+  const bull = !flat && sma20 != null && sma50 != null ? sma20 > sma50 : null;
   const maColor = bull == null ? undefined : bull ? 'var(--green)' : 'var(--red)';
 
   // Optional engine-provided levels — shown only when real values exist.
@@ -82,7 +85,7 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
       : null);
 
   async function handleTrade(side) {
-    if (trading || !canTrade) return;
+    if (trading || !canTrade || signalSource(s)!=='LIVE') return;
     setTrading(side);
     setTradeMsg(null);
     try {
@@ -153,7 +156,7 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
         {/* Indicator grid */}
         <div className="sig-grid">
           <Stat label="RSI (14)" value={rsi != null ? rsi.toFixed(1) : null} color={rsiColor} />
-          <Stat label="MA Trend" value={bull == null ? null : bull ? '▲ Bullish' : '▼ Bearish'} color={maColor} />
+          <Stat label="MA Trend" value={flat ? "Flat" : bull == null ? null : bull ? '▲ Bullish' : '▼ Bearish'} color={maColor} />
           <Stat label="SMA 20" value={sma20 != null ? fmtPrice(sma20) : null} />
           <Stat label="SMA 50" value={sma50 != null ? fmtPrice(sma50) : null} />
           <Stat label="BB Upper" value={bbU != null ? fmtPrice(bbU) : null} color="var(--red)" />

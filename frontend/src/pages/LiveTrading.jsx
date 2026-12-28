@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { signalSource } from '../utils/research.mjs';
 import AppShell from '../components/AppShell';
 import { useWS } from '../context/WSContext';
 import { simAPI } from '../services/api';
@@ -167,7 +168,8 @@ export default function LiveTrading() {
   const inFlight = useRef(false);
   const showToast = (msg,type='info') => setToast({msg,type});
   const trades = portfolio?.trades || [];
-  const signals = status === 'connected' && wsSigs?.length && running ? wsSigs : snapshot;
+  const signals = (status === 'connected' && wsSigs?.length && running ? wsSigs : snapshot)
+    .map(s=>({...s,source:!running && s.source==='LIVE' ? 'STALE' : signalSource(s)}));
   const sources = new Set(signals.map(s=>s.source));
   const dataSource = sources.size > 1 ? 'Mixed quotes' : signals[0]?.source || 'Awaiting data';
 

@@ -35,7 +35,7 @@ function Mark({ text, q }) {
  * chosen" indistinguishable. A caller that added a chip on change therefore
  * added one per keystroke: typing TATASTEEL produced TAT, TATA, TATAS…
  */
-export default function SymbolInput({ value, onChange, onSelect, placeholder = 'e.g. RELIANCE', disabled }) {
+export default function SymbolInput({ id, value, onChange, onSelect, placeholder = 'e.g. RELIANCE', disabled }) {
   const [open,      setOpen]      = useState(false);
   const [items,     setItems]     = useState([]);
   const [activeIdx, setActive]    = useState(-1);
@@ -106,7 +106,7 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
       <div style={{ position: 'relative' }}>
         <Search size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
         <input
-          ref={inputRef}
+          ref={inputRef} id={id}
           className="input"
           value={value}
           disabled={disabled}
