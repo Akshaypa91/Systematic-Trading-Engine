@@ -57829,3 +57829,4 @@
 {"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-28 21:14:46.114"}
 {"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-28 21:14:46.116"}
 {"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-28 21:14:46.119"}
+{"level":"info","message":"[App] SIGINT — shutting down","timestamp":"2026-12-28 21:16:11.749"}
