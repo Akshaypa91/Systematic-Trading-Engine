@@ -61,7 +61,7 @@ async function _fetchUpstoxSnapshot(base) {
 // GET /v2/historical-candle/{key}/{interval}/{to}/{from}  (+ intraday for today).
 // interval ∈ 1minute | 30minute | day | week | month. Returns newest-first
 // [ts,o,h,l,c,vol,oi]; we normalise to ascending { t,o,h,l,c,v }.
-async function getCandles(symbol, { interval = 'day', days = 120, includeToday = false } = {}) {
+async function getCandles(symbol, { interval = 'day', days = 120, includeToday = false, allHistory = false } = {}) {
   const base  = symbolMap.toBase(symbol);
   const key   = symbols.toUpstox(base);
   const token = _getUpstoxAuth()?.getAccessToken?.();
@@ -70,7 +70,7 @@ async function getCandles(symbol, { interval = 'day', days = 120, includeToday =
 
   const fmt = (d) => d.toISOString().slice(0, 10);
   const to   = new Date();
-  const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const from = allHistory && interval === 'month' ? new Date(0) : new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const headers = { Authorization: `Bearer ${token}`, 'Api-Version': '2.0', Accept: 'application/json' };
   const rows = [];
 

@@ -96,18 +96,18 @@ export function MarketChart({ name, exchange, bars, children, status }) {
   </section>;
 }
 
-async function loadHistory(symbol, { interval, days, minutes }) {
-  const params = { interval, days, includeToday: interval === '1minute' };
+async function loadHistory(symbol, { interval, days, minutes, range }) {
+  const params = { interval, days, range, includeToday: interval === '1minute' };
   const response = await marketAPI.getCandles(symbol, params).catch(() => null);
-  const bars = chartBars(response?.data?.candles || [], minutes);
-  if (bars.length) return { bars, source: 'Upstox' };
+  const bars = chartBars(response?.data?.candles || [], minutes, interval);
+  if (bars.length) return { bars, source: response.data.source === 'STORED' ? 'Stored' : 'Upstox' };
 
-  const { data } = await marketAPI.getStoredPrices(symbol, 100);
+  const { data } = await marketAPI.getStoredPrices(symbol, range === 'all' ? 2000 : interval === 'week' ? 600 : 100);
   const stored = (data.data || []).map(row => ({
     o: +row.open, h: +row.high, l: +row.low, c: +row.close, v: +row.volume,
     t: String(row.date).slice(0, 10),
   }));
-  return { bars: chartBars(stored), source: 'Stored', daily: true };
+  return { bars: chartBars(stored, undefined, interval), source: 'Stored', daily: true };
 }
 
 export function WatchChart({ symbol }) {
@@ -128,7 +128,7 @@ export function WatchChart({ symbol }) {
   let status = 'Loading price history…';
   if (result) {
     status = bars.length
-      ? `${fallback ? frame.label + ' unavailable · ' : ''}${result.source} · ${visible} candles · ${bars[0].t} – ${bars.at(-1).t} IST`
+      ? `${fallback ? frame.label + ' unavailable · ' : ''}${result.source} · ${visible === 'All' ? 'Monthly' : visible} candles · ${bars[0].t} – ${bars.at(-1).t} IST`
       : 'No candles available. Check your Upstox connection or select another stock.';
   }
 
@@ -136,7 +136,7 @@ export function WatchChart({ symbol }) {
     <MarketChart name={symbol} exchange="NSE" bars={bars} status={status}>
       {frames.map(f => (
         <button key={f.label} aria-pressed={visible === f.label}
-          title={f.minutes ? `${f.minutes}-minute candles` : 'Daily candles'}
+          title={f.title || (f.minutes ? `${f.minutes}-minute candles` : 'Daily candles')}
           onClick={() => {
             if (frame === f) {
               if (!fallback) return;

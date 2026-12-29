@@ -16,3 +16,17 @@ test('hourly buckets start at 09:15 and reset each trading day', () => {
   assert.equal(chartBars(rows,30).length,5);
   assert.equal(chartBars(rows).length,2);
 });
+test('weekly candles group Monday to Sunday across calendar years', () => {
+  const rows = ['2025-12-31','2026-01-02','2026-01-05'].map((d,i)=>candle(d,100+i));
+  const bars = chartBars(rows, undefined, 'week');
+  assert.deepEqual(bars.map(b=>b.t), ['2025-12-29','2026-01-05']);
+  assert.equal(bars[0].v,10);
+  assert.equal(bars[0].c,101);
+});
+test('All keeps more than 100 months and aggregates daily fallback data', () => {
+  const rows = Array.from({length:130},(_,i)=>candle(new Date(Date.UTC(2010,i,1)).toISOString()));
+  rows.push(candle('2010-01-29',120));
+  const bars = chartBars(rows, undefined, 'month');
+  assert.equal(bars.length,130);
+  assert.deepEqual(bars[0], {t:'2010-01',label:'2010-01',o:100,h:122,l:98,c:120,v:10});
+});

@@ -60,6 +60,9 @@ async function main() {
   assert.equal(chart.candles.length,1);
   assert.equal(chart.candles[0].c,102);
 
+  await market.getCandles('TEST',{interval:'month',allHistory:true});
+  assert.match(requests.at(-1),/\/month\/[^/]+\/1970-01-01$/);
+
   const {analyseSpread} = require('../src/services/crossExchangeSpread');
   assert.equal(analyseSpread(100,105,1.5),null);
   assert.equal(analyseSpread(100,Infinity,10),null);

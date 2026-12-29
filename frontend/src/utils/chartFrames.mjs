@@ -5,10 +5,12 @@ export const frames = [
   { label: '30m', minutes: 30, interval: '30minute', days: 20 },
   { label: '1h', minutes: 60, interval: '30minute', days: 30 },
   { label: '1D', interval: 'day', days: 180 },
+  { label: '1W', interval: 'week', days: 730, title: 'Weekly candles' },
+  { label: 'All', interval: 'month', range: 'all', title: 'All available history · monthly candles' },
 ];
 
 // Bucket from the NSE open in IST. Never join the short closing bar to the next day.
-export function chartBars(rows, minutes) {
+export function chartBars(rows, minutes, interval) {
   const unique = new Map();
   for (const row of rows) {
     const stamp = Date.parse(row.t);
@@ -19,16 +21,19 @@ export function chartBars(rows, minutes) {
   for (const stamp of [...unique.keys()].sort((a,b) => a-b)) {
     const row = unique.get(stamp);
     const local = new Date(stamp + 330 * 60000);
+    if (interval === 'week') {
+      local.setUTCDate(local.getUTCDate() - (local.getUTCDay() + 6) % 7);
+    }
     const day = local.toISOString().slice(0,10);
     const offset = local.getUTCHours() * 60 + local.getUTCMinutes() - 555;
     if (minutes && (offset < 0 || offset >= 375)) continue;
     const start = 555 + Math.floor(offset / (minutes || 1)) * (minutes || 1);
     const clock = String(Math.floor(start / 60)).padStart(2,'0') + ':' + String(start % 60).padStart(2,'0');
-    const t = minutes ? day + ' ' + clock : day;
+    const t = interval === 'month' ? day.slice(0, 7) : minutes ? day + ' ' + clock : day;
     const bar = buckets.get(t);
     const volume = Number(row.v) || 0;
     if (!bar) {
-      buckets.set(t, { ...row, v: volume, t, label: t.slice(5).replace('-', '/') });
+      buckets.set(t, { ...row, v: volume, t, label: interval === 'month' || interval === 'week' ? t : t.slice(5).replace('-', '/') });
     } else {
       bar.h = Math.max(bar.h, row.h);
       bar.l = Math.min(bar.l, row.l);
@@ -36,5 +41,6 @@ export function chartBars(rows, minutes) {
       bar.v += volume;
     }
   }
-  return [...buckets.values()].slice(-100);
+  const bars = [...buckets.values()];
+  return interval === 'month' ? bars : bars.slice(-100);
 }

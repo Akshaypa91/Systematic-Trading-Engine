@@ -404,8 +404,18 @@ async function getMarketStatus(req, res) {
 async function getCandles(req, res) {
   try {
     const interval = ['1minute', '30minute', 'day', 'week', 'month'].includes(req.query.interval) ? req.query.interval : 'day';
-    const days = Math.min(parseInt(req.query.days, 10) || 120, 400);
-    const out = await marketDataService.getCandles(req.params.symbol, { interval, days, includeToday: req.query.includeToday === 'true' });
+    const allHistory = interval === 'month' && req.query.range === 'all';
+    const days = Math.min(parseInt(req.query.days, 10) || 120, interval === 'week' ? 730 : 400);
+    const out = await marketDataService.getCandles(req.params.symbol, {
+      interval, days, allHistory, includeToday: req.query.includeToday === 'true',
+    });
+    if (allHistory && !out.candles?.length) {
+      const rows = await dataStore.getDailyPrices(req.params.symbol.toUpperCase());
+      if (rows.length) return res.json({
+        success: true, source: 'STORED', interval: 'day',
+        candles: rows.map(r => ({ t: r.date, o: r.open, h: r.high, l: r.low, c: r.close, v: r.volume })),
+      });
+    }
     return res.json({ success: true, ...out });
   } catch (err) {
     return res.status(200).json({ success: false, candles: [], error: err.message });
