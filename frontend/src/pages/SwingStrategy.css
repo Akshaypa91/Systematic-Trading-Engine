@@ -1,0 +1,49 @@
+.swing-credit { color: var(--text-muted); font-size: 12px; }
+.swing-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+  gap: 14px;
+  scroll-margin-top: 84px;
+}
+.swing-desk .swing-tools { margin-bottom: 8px; }
+.swing-tools > .card { min-width: 0; }
+.swing-tools h2, .swing-rules summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.swing-tools h2 svg, .swing-rules svg { color: var(--cyan); }
+.swing-fields { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: end; }
+.swing-fields > div, .swing-fields input { min-width: 0; width: 100%; }
+.swing-fields input[aria-invalid=true] { border-color: var(--red); }
+.swing-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.swing-shortcuts button { min-height: 32px; }
+.swing-budget, .swing-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.swing-budget {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 10px;
+  color: var(--text-secondary);
+}
+.swing-budget strong { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--cyan); overflow-wrap: anywhere; }
+.swing-budget span { color: var(--red); }
+.swing-rules { color: var(--text-secondary); margin-bottom: 10px; }
+.swing-rules summary { cursor: pointer; width: fit-content; font-size: 13px; min-height: 38px; margin: 0; }
+.swing-rules summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.swing-rules[open] summary::after { transform: rotate(225deg); }
+.swing-rules p { max-width: 90ch; line-height: 1.6; font-size: 13px; margin: 0 0 8px; }
+.swing-summary { margin-bottom: 12px; }
+@media (max-width: 960px) {
+  .swing-tools { grid-template-columns: minmax(0, 1fr); }
+  .swing-shortcuts { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
+  .swing-shortcuts button { flex: none; min-height: 38px; }
+}
