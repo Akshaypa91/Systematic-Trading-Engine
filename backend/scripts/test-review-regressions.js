@@ -63,6 +63,19 @@ async function main() {
   await market.getCandles('TEST',{interval:'month',allHistory:true});
   assert.match(requests.at(-1),/\/month\/[^/]+\/1970-01-01$/);
 
+  const axios = require('axios');
+  const originalGet = axios.get;
+  const dailyChart = await market.getCandles('TCS',{interval:'day',chart:true});
+  assert.ok(requests.at(-1).includes('/v3/historical-candle/TEST/days/1/'));
+  assert.equal(dailyChart.candles[0].c,101);
+  axios.get = async url => url.includes('/v3/') ? {data:{data:{candles:[]}}} : originalGet(url);
+  const fallback = await market.getCandles('TCS',{interval:'day',chart:true});
+  assert.equal(fallback.candles.length,1);
+  assert.ok(requests.at(-1).includes('/v2/historical-candle/TEST/day/'));
+  axios.get = async () => { throw {response:{status:429}}; };
+  const throttled = await market.getCandles('TCS',{interval:'day',chart:true});
+  assert.match(throttled.error,/rate limit/);
+  axios.get = originalGet;
   const {analyseSpread} = require('../src/services/crossExchangeSpread');
   assert.equal(analyseSpread(100,105,1.5),null);
   assert.equal(analyseSpread(100,Infinity,10),null);

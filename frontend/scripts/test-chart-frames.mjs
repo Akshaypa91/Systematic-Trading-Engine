@@ -30,3 +30,60 @@ test('All keeps more than 100 months and aggregates daily fallback data', () => 
   assert.equal(bars.length,130);
   assert.deepEqual(bars[0], {t:'2010-01',label:'2010-01',o:100,h:122,l:98,c:120,v:10});
 });
+
+import { loadHistory } from '../src/utils/chartHistory.mjs';
+
+test('empty broker response uses stored daily prices without inventing intraday bars', async () => {
+  const result = await loadHistory({
+    getCandles: async () => ({ data: { candles: [] } }),
+    getStoredPrices: async () => ({ data: { data: [
+      { date:'2026-07-30', open:'100', high:'104', low:'99', close:'102', volume:'45' },
+    ] } }),
+  }, 'TCS', { interval:'30minute', minutes:30 });
+  assert.equal(result.daily, true);
+  assert.equal(result.source,'Stored');
+  assert.equal(result.bars[0].t,'2026-07-30');
+  assert.equal(result.bars[0].c,102);
+});
+
+test('provider error survives a failed stored-price request', async () => {
+  const result = await loadHistory({
+    getCandles: async () => ({data:{candles:[],error:'Rate limit'}}),
+    getStoredPrices: async () => { throw Error('offline'); },
+  },'TCS',{interval:'day'});
+  assert.equal(result.error,'Rate limit');
+  assert.equal(result.bars.length,0);
+});
+
+import { applyQuote, reconcileHistory } from '../src/utils/chartHistory.mjs';
+const halfHour = { interval:'30minute', minutes:30 };
+const current = {source:'Upstox',bars:chartBars([candle('2026-12-29T10:15:00+05:30',1222.7)],30)};
+function receive(history, time, price, source = 'LIVE_UPSTOX') {
+  const ts = '2026-12-29T' + time + '+05:30';
+  return applyQuote(history, halfHour, {price, ts, source}, Date.parse(ts));
+}
+test('10:29 quote updates the 10:15 candle without losing previous extremes or volume', () => {
+  const high = receive(current,'10:27:00',1230);
+  const low = receive(high,'10:28:00',1210);
+  const live = receive(low,'10:29:16',1222.90);
+  assert.deepEqual(live.bars[0],{...current.bars[0],h:1230,l:1210,c:1222.90});
+  assert.equal(current.bars[0].c,1222.7);
+  assert.equal(receive(live,'10:28:00',1212),live);
+});
+test('rollover starts a partial candle, broker refresh restores volume without reverting price',()=>{
+  const next = receive(current,'10:45:01',1225);
+  assert.equal(next.bars[1].t,'2026-12-29 10:45');
+  assert.equal(next.bars[1].partial,true);
+  const updated = reconcileHistory(next, {source:'Upstox',bars:[...current.bars,{...next.bars[1],o:1224,c:1224,v:300,partial:false}]}, next.tickAt + 1000);
+  assert.equal(updated.bars[1].v,300);
+  assert.equal(updated.bars[1].c,1225);
+  assert.equal(updated.bars[1].o,1224);
+});
+test('reject simulated, stale and out-of-session ticks and leave stored history alone',()=>{
+  for (const source of ['SIM','STALE']) assert.equal(receive(current,'10:30:00',1230,source),current);
+  assert.equal(receive(current,'15:30:00',1230),current);
+  const stored = {...current, source:'Stored'};
+  assert.equal(receive(stored,'10:30:00',1230),stored);
+  const ts = '2026-12-29T10:29:00+05:30';
+  assert.equal(applyQuote(current,halfHour,{price:1200,ts,source:'LIVE_UPSTOX'},Date.parse(ts)+61000),current);
+});

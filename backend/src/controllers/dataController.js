@@ -407,7 +407,7 @@ async function getCandles(req, res) {
     const allHistory = interval === 'month' && req.query.range === 'all';
     const days = Math.min(parseInt(req.query.days, 10) || 120, interval === 'week' ? 730 : 400);
     const out = await marketDataService.getCandles(req.params.symbol, {
-      interval, days, allHistory, includeToday: req.query.includeToday === 'true',
+      interval, days, allHistory, chart: req.query.chart === 'true', includeToday: req.query.includeToday === 'true',
     });
     if (allHistory && !out.candles?.length) {
       const rows = await dataStore.getDailyPrices(req.params.symbol.toUpperCase());

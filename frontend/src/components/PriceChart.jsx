@@ -7,14 +7,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { BarChart3, CandlestickChart, RefreshCw, Maximize2, Minimize2 } from 'lucide-react';
-import { marketAPI } from '../services/api';
-import useLivePrice from '../hooks/useLivePrice';
-
-const INTERVALS = [
-  { key: '30minute', label: '30m', days: 10 },
-  { key: 'day',      label: '1D',  days: 180 },
-  { key: 'week',     label: '1W',  days: 730 },
-];
+import useChartHistory from '../hooks/useChartHistory';
+import { frames } from '../utils/chartFrames.mjs';
 
 const money = (v) => v == null ? '—' : `₹${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const GREEN = 'var(--green)';
@@ -117,14 +111,11 @@ function Candlesticks({ candles, height, ltp, fmtLabel }) {
 }
 
 export default function PriceChart({ symbol, height = 320 }) {
-  const [interval, setInterval_] = useState('day');
+  const { bars: candles, loading, status, visible, select, retry, quote } = useChartHistory(symbol, '1D');
   const [chartType, setChartType] = useState('candle');
-  const [candles, setCandles] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [fsH, setFsH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight - 130 : 600));
-  const live = useLivePrice(symbol);
+
 
   // Fullscreen: lock body scroll, exit on Escape, track viewport height.
   useEffect(() => {
@@ -142,24 +133,12 @@ export default function PriceChart({ symbol, height = 320 }) {
     };
   }, [fullscreen]);
 
-  useEffect(() => {
-    if (!symbol) return;
-    let alive = true;
-    const cfg = INTERVALS.find(i => i.key === interval) || INTERVALS[1];
-    setLoading(true); setErr(null);
-    marketAPI.getCandles(symbol, { interval, days: cfg.days })
-      .then(r => { if (!alive) return; const c = r.data?.candles || []; setCandles(c); if (!c.length) setErr(r.data?.error || 'No chart data'); })
-      .catch(e => { if (alive) setErr(e.response?.data?.error || 'Failed to load chart'); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [symbol, interval]);
-
-  const fmtLabel = (t) => new Date(t).toLocaleString('en-IN', { hour12: false, month: 'short', day: '2-digit', hour: interval === 'day' || interval === 'week' ? undefined : '2-digit', minute: interval === 'day' || interval === 'week' ? undefined : '2-digit' });
-
+  const fmtLabel = t => t.length > 10 ? t.slice(5) : t;
   const areaData = candles.map(c => ({ t: fmtLabel(c.t), close: c.c }));
 
   const lastClose = candles.length ? candles[candles.length - 1].c : null;
-  const ltp = live.isLive ? live.price : lastClose;
+  const hasQuote = quote.wsStatus === 'connected' && quote.price > 0 && /^(LIVE_)?UPSTOX(_REST)?$/.test(quote.source);
+  const ltp = hasQuote ? quote.price : lastClose;
   const first = candles.length ? candles[0].c : null;
   const up = ltp != null && first != null ? ltp >= first : true;
   const lineColor = up ? GREEN : RED;
@@ -172,29 +151,32 @@ export default function PriceChart({ symbol, height = 320 }) {
         <BarChart3 size={15} style={{ color: 'var(--cyan)' }} />
         <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{symbol}</span>
         <span style={{ fontSize: 15, fontWeight: 700, fontFamily: 'var(--font-mono)', color: lineColor }}>{money(ltp)}</span>
-        {live.isLive && <span style={{ fontSize: 9, fontWeight: 700, color: GREEN, border: '1px solid color-mix(in srgb, var(--green) 34%, transparent)', borderRadius: 99, padding: '1px 7px', fontFamily: 'var(--font-mono)' }}>LIVE</span>}
+        {hasQuote && <span style={{ fontSize: 9, fontWeight: 700, color: GREEN, border: '1px solid color-mix(in srgb, var(--green) 34%, transparent)', borderRadius: 99, padding: '1px 7px', fontFamily: 'var(--font-mono)' }}>UPSTOX QUOTE</span>}
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 4 }}>
-            {[['candle', CandlestickChart, 'Candles'], ['area', BarChart3, 'Line']].map(([key, Icon, label]) => (
+            {[['candle', <CandlestickChart size={12} />, 'Candles'], ['area', <BarChart3 size={12} />, 'Line']].map(([key, icon, label]) => (
               <button key={key} onClick={() => setChartType(key)} title={label}
                 style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-mono)',
                   background: chartType === key ? 'color-mix(in srgb, var(--cyan) 14%, transparent)' : 'var(--bg-elevated)',
                   border: `1px solid ${chartType === key ? 'color-mix(in srgb, var(--cyan) 40%, transparent)' : 'var(--border)'}`,
                   color: chartType === key ? 'var(--cyan)' : 'var(--text-muted)' }}>
-                <Icon size={12} /> {label}
+                {icon} {label}
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {INTERVALS.map(i => (
-              <button key={i.key} onClick={() => setInterval_(i.key)}
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            {frames.map(i => (
+              <button key={i.label} aria-pressed={visible === i.label} onClick={() => select(i)}
                 style={{ padding: '3px 9px', borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-mono)',
-                  background: interval === i.key ? 'color-mix(in srgb, var(--cyan) 14%, transparent)' : 'var(--bg-elevated)',
-                  border: `1px solid ${interval === i.key ? 'color-mix(in srgb, var(--cyan) 40%, transparent)' : 'var(--border)'}`,
-                  color: interval === i.key ? 'var(--cyan)' : 'var(--text-muted)' }}>{i.label}</button>
+                  background: visible === i.label ? 'color-mix(in srgb, var(--cyan) 14%, transparent)' : 'var(--bg-elevated)',
+                  border: `1px solid ${visible === i.label ? 'color-mix(in srgb, var(--cyan) 40%, transparent)' : 'var(--border)'}`,
+                  color: visible === i.label ? 'var(--cyan)' : 'var(--text-muted)' }}>{i.label}</button>
             ))}
           </div>
+          <button className="btn btn-ghost" aria-label="Refresh price history" onClick={retry} disabled={loading}>
+            <RefreshCw size={14} />
+          </button>
           <button
             onClick={() => setFullscreen(f => !f)}
             title={fullscreen ? 'Exit fullscreen (Esc)' : 'Fullscreen'}
@@ -208,6 +190,7 @@ export default function PriceChart({ symbol, height = 320 }) {
         </div>
       </div>
 
+      {candles.length > 0 && <div className="chart-caption" style={{ marginInline: 0, padding: 6 }}>{status}</div>}
       <div style={{ height: chartH }}>
         {loading ? (
           <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
@@ -236,8 +219,8 @@ export default function PriceChart({ symbol, height = 320 }) {
         ) : (
           <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--text-muted)', textAlign: 'center', padding: 16 }}>
             <BarChart3 size={22} style={{ opacity: 0.5 }} />
-            <div style={{ fontSize: 12 }}>{err || 'No chart data for this symbol'}</div>
-            <div style={{ fontSize: 10.5 }}>Live price {money(ltp)} — candles need a connected Upstox session.</div>
+            <div style={{ fontSize: 12 }}>{status}</div>
+            <button className="btn btn-ghost" onClick={retry}>Retry history</button>
           </div>
         )}
       </div>
