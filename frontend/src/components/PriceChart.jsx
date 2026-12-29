@@ -47,7 +47,7 @@ function Candlesticks({ candles, height, ltp, fmtLabel }) {
   const { PAD, pmin, pmax, yOf, step, bodyW, xOf, n } = geom;
 
   const yTicks = Array.from({ length: 5 }, (_, k) => pmin + (pmax - pmin) * k / 4);
-  const xEvery = Math.max(1, Math.ceil(n / 6));
+  const xEvery = Math.max(1, Math.ceil(n / Math.max(1, Math.min(6, Math.floor(geom.plotW / 82)))));
 
   function onMove(e) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -61,7 +61,7 @@ function Candlesticks({ candles, height, ltp, fmtLabel }) {
 
   return (
     <div ref={ref} style={{ width: '100%', position: 'relative' }}>
-      <svg width={w} height={height} onMouseMove={onMove} onMouseLeave={() => setHover(null)} style={{ display: 'block' }}>
+      <svg width={w} height={height} onPointerDown={onMove} onPointerMove={onMove} onPointerLeave={() => setHover(null)} style={{ display: 'block' }}>
         {/* Y grid + labels */}
         {yTicks.map((v, k) => (
           <g key={k}>
@@ -71,7 +71,7 @@ function Candlesticks({ candles, height, ltp, fmtLabel }) {
         ))}
         {/* X labels */}
         {candles.map((c, i) => (i % xEvery === 0 ? (
-          <text key={i} x={xOf(i)} y={height - 6} textAnchor="middle" fontSize="9" fill="var(--text-muted)" fontFamily="var(--font-mono)">{fmtLabel(c.t)}</text>
+          <text key={i} x={Math.min(w - 34, xOf(i))} y={height - 6} textAnchor="middle" fontSize="9" fill="var(--text-muted)" fontFamily="var(--font-mono)">{fmtLabel(c.t)}</text>
         ) : null))}
         {/* LTP reference */}
         {ltp != null && ltp >= pmin && ltp <= pmax && (
@@ -114,22 +114,21 @@ export default function PriceChart({ symbol, height = 320 }) {
   const { bars: candles, loading, status, visible, select, retry, quote } = useChartHistory(symbol, '1D');
   const [chartType, setChartType] = useState('candle');
   const [fullscreen, setFullscreen] = useState(false);
-  const [fsH, setFsH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight - 130 : 600));
+  const plotRef = useRef(null);
+  const [fsH, setFsH] = useState(height);
 
-
-  // Fullscreen: lock body scroll, exit on Escape, track viewport height.
   useEffect(() => {
     if (!fullscreen) return;
     const onKey = (e) => { if (e.key === 'Escape') setFullscreen(false); };
-    const onResize = () => setFsH(window.innerHeight - 130);
-    onResize();
+    const observer = new ResizeObserver(([entry]) => setFsH(entry.contentRect.height));
+    observer.observe(plotRef.current);
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    window.addEventListener('resize', onResize);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = overflow;
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', onResize);
+      observer.disconnect();
     };
   }, [fullscreen]);
 
@@ -146,17 +145,17 @@ export default function PriceChart({ symbol, height = 320 }) {
   const chartH = fullscreen ? fsH : height;
 
   const card = (
-    <div className="card" style={{ padding: 14, ...(fullscreen ? { height: '100%', display: 'flex', flexDirection: 'column' } : {}) }}>
+    <div className="card price-chart" style={{ padding: 14, ...(fullscreen ? { height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column' } : {}) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
         <BarChart3 size={15} style={{ color: 'var(--cyan)' }} />
         <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{symbol}</span>
         <span style={{ fontSize: 15, fontWeight: 700, fontFamily: 'var(--font-mono)', color: lineColor }}>{money(ltp)}</span>
         {hasQuote && <span style={{ fontSize: 9, fontWeight: 700, color: GREEN, border: '1px solid color-mix(in srgb, var(--green) 34%, transparent)', borderRadius: 99, padding: '1px 7px', fontFamily: 'var(--font-mono)' }}>UPSTOX QUOTE</span>}
 
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="price-tools">
           <div style={{ display: 'flex', gap: 4 }}>
             {[['candle', <CandlestickChart size={12} />, 'Candles'], ['area', <BarChart3 size={12} />, 'Line']].map(([key, icon, label]) => (
-              <button key={key} onClick={() => setChartType(key)} title={label}
+              <button key={key} aria-pressed={chartType === key} onClick={() => setChartType(key)} title={label}
                 style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-mono)',
                   background: chartType === key ? 'color-mix(in srgb, var(--cyan) 14%, transparent)' : 'var(--bg-elevated)',
                   border: `1px solid ${chartType === key ? 'color-mix(in srgb, var(--cyan) 40%, transparent)' : 'var(--border)'}`,
@@ -165,7 +164,7 @@ export default function PriceChart({ symbol, height = 320 }) {
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <div className="chart-frames" role="group" aria-label="Chart timeframe">
             {frames.map(i => (
               <button key={i.label} aria-pressed={visible === i.label} onClick={() => select(i)}
                 style={{ padding: '3px 9px', borderRadius: 6, fontSize: 10.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-mono)',
@@ -191,7 +190,7 @@ export default function PriceChart({ symbol, height = 320 }) {
       </div>
 
       {candles.length > 0 && <div className="chart-caption" style={{ marginInline: 0, padding: 6 }}>{status}</div>}
-      <div style={{ height: chartH }}>
+      <div ref={plotRef} style={fullscreen ? { flex: '1 0 160px', minWidth: 0 } : { height }}>
         {loading ? (
           <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
             <RefreshCw size={14} className="animate-spin" /> Loading chart…

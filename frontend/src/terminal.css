@@ -654,3 +654,32 @@ html {
 }
 
 .market-chart .chart-tools { flex-wrap: wrap; }
+
+.price-chart, .market-chart { container-type:inline-size; min-width:0 }
+.price-tools { margin-left:auto; display:flex; flex-wrap:wrap; gap:8px }
+.chart-frames { display:flex; flex-wrap:wrap; gap:4px }
+.chart-tools .chart-frames button:last-child { margin:0; border:none }
+.chart-frames button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--cyan) }
+@container (max-width: 600px) {
+  .price-tools, .chart-tools:has(.chart-frames) {
+    width:100%; margin:0; gap:6px; align-items:center;
+  }
+  .chart-tools:has(.chart-frames) { justify-content:flex-end }
+  .price-tools > div:first-child { margin-right:auto }
+  .price-tools button, .chart-tools:has(.chart-frames) button {
+    min-height:44px; min-width:44px; justify-content:center; touch-action:manipulation;
+  }
+  .price-tools > button { padding:0 }
+  .chart-frames {
+    display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); width:100%; order:1;
+  }
+  .chart-frames button { font-size:13px !important; padding:0 !important }
+  .market-chart .chart-caption { margin-inline:-14px; padding:10px 14px }
+  .chart-quote { flex-wrap:wrap; gap:4px 10px }
+  .plot small:first-of-type { transform:none }
+  .plot small:nth-of-type(even) { display:none }
+}
+@container (max-width: 385px) {
+  .chart-frames { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .price-tools > div:first-child button { padding-inline:5px !important }
+}
