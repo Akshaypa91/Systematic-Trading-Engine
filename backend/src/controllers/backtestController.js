@@ -247,9 +247,17 @@ async function runPortfolio(req, res) {
 // because for a high-turnover strategy the frictions are the headline number.
 async function runIntraday(req, res) {
   const { symbols, costBps } = req.body || {};
-  const syms = Array.isArray(symbols) && symbols.length
-    ? symbols.map(s => String(s).toUpperCase()).slice(0, 10)
-    : ['RELIANCE', 'TCS', 'HDFCBANK'];
+  const cost = costBps === undefined ? 18 : Number(costBps);
+  if ((costBps !== undefined && !['string', 'number'].includes(typeof costBps)) ||
+      String(costBps).trim() === '' || !Number.isFinite(cost) || cost < 0) {
+    return res.status(400).json({ success: false, error: 'Cost must be a nonnegative number in bps' });
+  }
+  const inputs = symbols === undefined ? ['RELIANCE', 'TCS', 'HDFCBANK'] : symbols;
+  if (!Array.isArray(inputs) || !inputs.length || inputs.length > 10 ||
+      inputs.some(s => typeof s !== 'string' || !s.trim())) {
+    return res.status(400).json({ success: false, error: 'Select 1 to 10 symbols' });
+  }
+  const syms = [...new Set(inputs.map(s => s.trim().toUpperCase()))];
   try {
     const md = getMarketData();
     const engine = require('../engine/intradayBacktester');
@@ -267,7 +275,7 @@ async function runIntraday(req, res) {
     if (!Object.keys(series).length) {
       return res.status(422).json({ success: false, error: 'No symbol had ≥200 one-minute bars (a broker session is required).', skipped });
     }
-    const result = engine.run(series, { costBps: Number(costBps) || 18 });
+    const result = engine.run(series, { costBps: cost });
     return res.json({ success: true, ...result, skipped });
   } catch (err) {
     logger.error(`[IntradayBT] ${err.message}`);

@@ -338,7 +338,10 @@ async function getSpreads(req, res) {
     const C = require('../config/constants');
     const list = String(req.query.symbols || '').split(',').map(s => s.trim()).filter(Boolean);
     const syms = list.length ? list.slice(0, 25) : (C.NIFTY50_SYMBOLS || []).slice(0, 10);
-    const qty  = Math.max(1, parseInt(req.query.qty || '100', 10));
+    const qty = Number(req.query.qty ?? 100);
+    if (!Number.isSafeInteger(qty) || qty < 1 || Array.isArray(req.query.qty)) {
+      return res.status(400).json({ success: false, error: 'Quantity must be a positive whole number' });
+    }
     const out  = await spread.fetchSpreads(syms, qty);
     const capturable = out.results.filter(r => r.capturable).length;
     return res.json({
@@ -346,9 +349,8 @@ async function getSpreads(req, res) {
       summary: {
         pairs: out.results.length,
         capturableAfterCosts: capturable,
-        note: capturable === 0
-          ? 'No spread exceeds transaction costs — the standard retail outcome.'
-          : 'Some spreads exceed costs on paper, but a ~1–2s retail round trip will usually miss them.',
+        costModel: C.TRANSACTION_COSTS.USE_SIMPLIFIED ? 'Brokerage only' : 'Configured transaction fees',
+        note: 'Last trades may be stale or recorded at different times. Gaps are indicative only.',
       },
     });
   } catch (err) {

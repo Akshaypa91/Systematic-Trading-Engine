@@ -81,8 +81,8 @@ async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
   } catch (e) {
     logger.debug(`[MarketData] candles ${base}: ${e.message}`);
   }
-  // Append today's intraday (1-minute) so the chart includes the live session.
-  if (interval === 'day' || interval === '30minute') {
+  // Only merge bars at the requested resolution. The two feeds may overlap.
+  if (interval === '30minute') {
     try {
       const iurl = `https://api.upstox.com/v2/historical-candle/intraday/${encodeURIComponent(key)}/30minute`;
       const ires = await axios.get(iurl, { headers, timeout: TIMEOUT_MS });
@@ -90,7 +90,8 @@ async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
     } catch (_) {}
   }
 
-  const candles = rows
+  const candles = [...new Map(rows.map(row => [Date.parse(row[0]), row])).values()]
+    .filter(row => Number.isFinite(Date.parse(row[0])))
     .map(c => ({ t: c[0], o: +c[1], h: +c[2], l: +c[3], c: +c[4], v: +c[5] }))
     .filter(c => isFinite(c.c))
     .sort((a, b) => new Date(a.t) - new Date(b.t));

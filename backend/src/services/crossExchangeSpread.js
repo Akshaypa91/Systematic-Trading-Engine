@@ -54,7 +54,7 @@ function toBseKey(nseKey) {
  */
 function analyseSpread(nse, bse, qty = 1) {
   const a = Number(nse), b = Number(bse);
-  if (!(a > 0) || !(b > 0)) return null;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || !(a > 0) || !(b > 0)) return null;
   const spreadAbs = Math.abs(a - b);
   const mid       = (a + b) / 2;
   const spreadBps = +((spreadAbs / mid) * 10000).toFixed(2);
@@ -62,15 +62,15 @@ function analyseSpread(nse, bse, qty = 1) {
 
   // Capturing the spread = BUY the cheap leg + SELL the expensive leg. That is a
   // full round trip's worth of charges (both legs), so use roundTripCost.
-  const q = Math.max(1, Math.floor(qty));
-  let costTotal = 0;
-  try {
-    const rt = txCosts.roundTripCost({ entryPrice: Math.min(a, b), exitPrice: Math.max(a, b), quantity: q });
-    costTotal = Number(rt?.totalCost ?? rt?.total ?? 0);
-  } catch (_) { costTotal = 0; }
-  const costPerShare = q > 0 ? costTotal / q : 0;
+  const q = Number(qty);
+  if (!Number.isSafeInteger(q) || q < 1) return null;
+  const { totalCost } = txCosts.roundTripCost({
+    entryPrice: Math.min(a, b), exitPrice: Math.max(a, b), quantity: q,
+  });
+  if (!Number.isFinite(totalCost) || totalCost < 0) throw new Error('Cost estimate unavailable');
+  const costPerShare = totalCost / q;
   const costBps      = +((costPerShare / mid) * 10000).toFixed(2);
-  const netBps       = +(spreadBps - costBps).toFixed(2);
+  const netBps       = +((spreadAbs - costPerShare) / mid * 10000).toFixed(2);
   const capturable   = netBps > 0;
 
   return {
@@ -89,14 +89,15 @@ async function fetchSpreads(symbolList, qty = 1) {
   const token = _token();
   if (!token) throw Object.assign(new Error('Upstox not authenticated'), { statusCode: 409 });
 
-  const wanted = [];
+  const wanted = [], skipped = [];
   for (const s of (symbolList || [])) {
     const sym = String(s).toUpperCase();
     const nseKey = symbols.toUpstox(sym);
     const bseKey = toBseKey(nseKey);
     if (nseKey && bseKey) wanted.push({ sym, nseKey, bseKey });
+    else skipped.push(sym);
   }
-  if (!wanted.length) return { results: [], skipped: symbolList || [] };
+  if (!wanted.length) return { results: [], skipped, qty };
 
   const keys = wanted.flatMap(w => [w.nseKey, w.bseKey]);
   let data = {};
@@ -118,7 +119,7 @@ async function fetchSpreads(symbolList, qty = 1) {
     if (v?.instrument_token) byToken.set(v.instrument_token, Number(v.last_price));
   }
 
-  const results = [], skipped = [];
+  const results = [];
   for (const w of wanted) {
     const nse = byToken.get(w.nseKey);
     const bse = byToken.get(w.bseKey);

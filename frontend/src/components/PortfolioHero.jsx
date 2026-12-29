@@ -1,118 +1,42 @@
-import { Wallet, TrendingUp, TrendingDown, Layers, Activity, Banknote, PieChart } from 'lucide-react';
+import { Wallet, TrendingUp, Layers, Banknote } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Sparkline } from './ui';
-import { inrCompact, inr, pct, colorOf, toneOf } from '../utils/format';
+import { inr, pct, colorOf } from '../utils/format';
 
-/**
- * PortfolioHero — the top-of-dashboard portfolio summary strip.
- * Reads the normalized portfolio object from WSContext / tradeAPI.getPortfolio.
- * All figures derive from real data; when uninitialized it shows a graceful
- * empty affordance instead of fake numbers.
- *
- * v4: adds Cash Available + Invested (cost basis of open positions) so the
- * strip covers equity, buying power and exposure at a glance.
- */
-function Delta({ value, suffix = '%' }) {
-  const tone = toneOf(value);
-  const Icon = tone === 'neg' ? TrendingDown : TrendingUp;
-  return (
-    <span className={`hero-delta ${tone}`}>
-      {tone !== 'flat' && <Icon size={13} aria-hidden="true" />}
-      {suffix === '%' ? pct(value) : inr(value, { sign: true })}
-    </span>
-  );
+function Balance({ icon, label, value, color, children, spark }) {
+  const Icon = icon;
+  return <div className="card desk-balance">
+    <dt><Icon size={16} aria-hidden="true"/>{label}</dt>
+    <dd>
+      <strong style={{color}}>{value}</strong>
+      <div>{children}</div>
+      {spark?.length > 1 && <Sparkline data={spark} color="var(--cyan)" width={82} height={32}/>}
+    </dd>
+  </div>;
 }
 
-const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
-
-function investedCost(openPositions) {
-  if (!openPositions) return null;
-  const entries = Array.isArray(openPositions)
-    ? openPositions
-    : Object.entries(openPositions).map(([symbol, v]) => ({ symbol, ...(v || {}) }));
-  let sum = 0;
-  let any = false;
-  for (const p of entries) {
-    const qty = n(p.qty ?? p.quantity ?? p.shares);
-    const avg = n(p.avgPrice ?? p.avg_price ?? p.entryPrice ?? p.entry_price ?? p.entry);
-    if (qty != null && avg != null) { sum += qty * avg; any = true; }
-  }
-  return any ? sum : 0;
-}
-
-export default function PortfolioHero({ portfolio, spark = [] }) {
-  const p = portfolio || {};
-  const equity = p.equity ?? p.capital ?? 0;
-  const initial = p.initialCapital;
-  const totalReturn = p.totalReturn ?? (initial ? (equity - initial) / initial * 100 : null);
-  const todayPnl = p.openPnl;
-  const overallPnl = p.totalPnl ?? (initial ? equity - initial : null);
-  const positions = p.openPositionCount ?? (p.openPositions ? Object.keys(p.openPositions).length : 0);
-  const invested = investedCost(p.openPositions);
-  const cash = positions > 0 && p.capital != null ? p.capital : equity;
-
-  const initialized = p.initialized !== false && (equity > 0 || positions > 0);
-  if (!initialized) {
-    return <div className="account-setup dash-section">
+export default function PortfolioHero({ portfolio:p, spark, busy, error }) {
+  if (!p?.initialized) {
+    return <div className="account-setup dash-section" role="status">
       <Wallet size={17}/>
-      <span>{p.initialized === false ? 'Set your starting capital to track paper trades.' : 'Portfolio balances unavailable.'}</span>
-      <Link to="/trade">{p.initialized === false ? 'Set up capital' : 'Open trade terminal'} →</Link>
+      {busy ? 'Loading paper account…' : error ? 'Paper balances unavailable' :
+        <Link to="/trade">Set starting capital for your paper account →</Link>}
     </div>;
   }
-
-  return (
-    <div className="hero-strip hero-strip-6 dash-section">
-      <div className="hero-cell primary">
-        <span className="hero-label"><Wallet size={12} /> Portfolio Equity</span>
-        <span className="hero-value">{inr(equity)}</span>
-        {initial && totalReturn != null ? (
-          <div className="ui-hstack" style={{ gap: 8 }}>
-            <Delta value={totalReturn} />
-            <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              vs {inrCompact(initial)} initial
-            </span>
-          </div>
-        ) : (
-          <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Account value</span>
-        )}
-        {spark.length > 1 && <div className="hero-spark"><Sparkline data={spark} width={96} height={30} /></div>}
-      </div>
-
-      <div className="hero-cell">
-        <span className="hero-label"><Activity size={12} /> Open P&amp;L</span>
-        <span className="hero-value md tnum" style={{ color: colorOf(todayPnl) }}>
-          {todayPnl != null ? inr(todayPnl, { sign: true }) : '—'}
-        </span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unrealized</span>
-      </div>
-
-      <div className="hero-cell">
-        <span className="hero-label"><TrendingUp size={12} /> Overall P&amp;L</span>
-        <span className="hero-value md tnum" style={{ color: colorOf(overallPnl) }}>
-          {overallPnl != null ? inr(overallPnl, { sign: true }) : '—'}
-        </span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Since inception</span>
-      </div>
-
-      <div className="hero-cell">
-        <span className="hero-label"><Banknote size={12} /> Cash Available</span>
-        <span className="hero-value md tnum">{inrCompact(cash)}</span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Buying power</span>
-      </div>
-
-      <div className="hero-cell">
-        <span className="hero-label"><PieChart size={12} /> Invested</span>
-        <span className="hero-value md tnum">{invested != null ? inrCompact(invested) : '—'}</span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Cost basis · open</span>
-      </div>
-
-      <div className="hero-cell">
-        <span className="hero-label"><Layers size={12} /> Open Positions</span>
-        <span className="hero-value md tnum">{positions}</span>
-        <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-          {p.source ? `${p.source} engine` : 'Live tracking'}
-        </span>
-      </div>
-    </div>
-  );
+  const count = Object.keys(p.positions || {}).length;
+  const share = p.totalValue > 0 ? 100 * p.positionsValue / p.totalValue : null;
+  return <dl className="desk-balances dash-section" aria-label="Paper account">
+    <Balance icon={Wallet} label="Paper equity" value={inr(p.totalValue)} spark={spark}>
+      <span style={{color:colorOf(p.totalPnLPct)}}>{pct(p.totalPnLPct)}</span> since start
+    </Balance>
+    <Balance icon={TrendingUp} label="Total P&L" value={inr(p.totalPnL,{sign:true})} color={colorOf(p.totalPnL)}>
+      {inr(p.realizedPnL,{sign:true})} realized
+    </Balance>
+    <Balance icon={Layers} label="Open P&L" value={inr(p.unrealizedPnL,{sign:true})} color={colorOf(p.unrealizedPnL)}>
+      {count} open position{count===1?'':'s'}
+    </Balance>
+    <Balance icon={Banknote} label="Available cash" value={inr(p.capital)}>
+      {share != null && <><meter min="0" max="100" value={share} aria-label="Invested percentage"/> {share.toFixed(1)}% invested</>}
+    </Balance>
+  </dl>;
 }

@@ -42,7 +42,8 @@ function runSymbol(bars, { costBps = 18, warmup = 30, capitalPerTrade = 100000 }
       const sig = scalper.generateSignal(session.slice(0, i + 1), { roundTripBps: costBps });
 
       if (!pos && sig.signal === 'BUY') {
-        pos = { entry: price, qty: Math.max(1, Math.floor(capitalPerTrade / price)),
+        if (i === session.length - 1 || price > capitalPerTrade) continue;
+        pos = { entry: price, qty: Math.floor(capitalPerTrade / price),
           entryIdx: i, stop: sig.stop, target: sig.target, entryAt: bar.date };
         continue;
       }
@@ -86,7 +87,7 @@ function buyHoldIntraday(bars, costBps = 18, capitalPerTrade = 100000) {
     if (session.length < 2) continue;
     const a = Number(session[0].close), b = Number(session[session.length - 1].close);
     if (!(a > 0) || !(b > 0)) continue;
-    const qty = Math.max(1, Math.floor(capitalPerTrade / a));
+    const qty = Math.floor(capitalPerTrade / a);
     gross += (b - a) * qty;
     cost  += qty * a * (costBps / 10000);
     sessions++;
@@ -105,7 +106,7 @@ function run(series, opts = {}) {
 
   for (const [symbol, bars] of Object.entries(series || {})) {
     const r = runSymbol(bars, { ...opts, costBps });
-    const bh = buyHoldIntraday(bars, costBps);
+    const bh = buyHoldIntraday(bars, costBps, opts.capitalPerTrade);
     perSymbol.push({
       symbol, trades: r.trades.length, winRatePct: r.winRatePct,
       gross: r.gross, cost: r.cost, net: r.net, avgHeldBars: r.avgHeldBars,
@@ -123,14 +124,10 @@ function run(series, opts = {}) {
       trades, gross: +gross.toFixed(2), cost: +cost.toFixed(2), net,
       winRatePct: trades ? +((wins / trades) * 100).toFixed(1) : 0,
       costDragPct,
-      // Indian intraday gains are short-term: 20% STCG on anything positive.
-      netAfterTax: net > 0 ? +(net * 0.8).toFixed(2) : net,
     },
     verdict: trades === 0
-      ? 'No trades — the cost gate rejected every setup. A valid result: no move was worth the frictions.'
-      : (net > 0
-        ? 'Net positive before tax. High turnover means costs remain the dominant risk.'
-        : 'Net NEGATIVE — frictions consumed the signal. The normal outcome for retail scalping.'),
+      ? 'No completed trades in the available sessions.'
+      : 'Net results include modeled round-trip costs and exclude taxes.',
   };
 }
 

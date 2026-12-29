@@ -2,7 +2,7 @@
 // NSE ↔ BSE price-difference monitor. Shows the same security's price on both
 // exchanges, the gap in ₹/bps, and — the part that matters — the round-trip cost
 // needed to capture it. Read-only; places no orders.
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import AppShell from '../components/AppShell';
 import { marketAPI } from '../services/api';
 import { useTradingMode } from '../context/TradingModeContext';
@@ -19,15 +19,24 @@ export default function SpreadMonitor() {
   const [qty, setQty]       = useState(100);
   const [syncedAt, setSync] = useState(null);
 
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const id = ++request.current;
+    if (!Number.isSafeInteger(qty) || qty < 1) {
+      setErr('Enter a positive whole quantity');
+      setLoad(false);
+      return;
+    }
     setLoad(true); setErr(null);
     try {
       const res = await marketAPI.spreads({ qty });
+      if (id !== request.current) return;
       setData(res.data);
       setSync(new Date());
     } catch (e) {
+      if (id !== request.current) return;
       setErr(e.response?.data?.error || 'Could not load spreads');
-    } finally { setLoad(false); }
+    } finally { if (id === request.current) setLoad(false); }
   }, [qty]);
 
   useEffect(() => { load(); }, [load]);
@@ -51,7 +60,12 @@ export default function SpreadMonitor() {
               )}
               <label className="font-mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 qty
-                <input type="number" min="1" value={qty} onChange={e => setQty(Math.max(1, +e.target.value || 1))}
+                <input type="number" min="1" value={qty} onChange={e => {
+                  request.current++;
+                  setData(null);
+                  setSync(null);
+                  setQty(e.target.value === '' ? '' : Number(e.target.value));
+                }}
                   style={{ width: 68, padding: '3px 6px', borderRadius: 6, background: 'var(--bg-elevated)',
                     border: '1px solid var(--border)', color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', fontSize: 11 }} />
               </label>
@@ -69,9 +83,8 @@ export default function SpreadMonitor() {
             background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
             <Info size={14} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 2 }} />
             <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-              This is a <b>measurement tool, not an arbitrage engine</b>. Capturing a cross-exchange gap needs
-              millisecond execution and inventory on both exchanges; this system's measured reaction is
-              <b> seconds</b>. Expect the cost column to exceed the spread — that is the real lesson.
+              <b>{data?.summary?.costModel || 'Modeled costs'}</b> · Last trades may be stale or recorded at different times.
+              A positive gap after costs does not guarantee an executable price.
             </span>
           </div>
 
@@ -92,7 +105,7 @@ export default function SpreadMonitor() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
               {[
                 ['Pairs compared', data.summary.pairs],
-                ['Capturable after costs', data.summary.capturableAfterCosts],
+                ['Above modeled cost', data.summary.capturableAfterCosts],
                 ['Qty modelled', data.qty ?? qty],
               ].map(([label, val], i) => (
                 // minWidth 110 lets all three tiles sit on one row on a phone
@@ -128,7 +141,7 @@ export default function SpreadMonitor() {
                     <span style={{ marginLeft: 'auto', fontSize: 9.5, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
                       background: r.capturable ? 'color-mix(in srgb, var(--green) 13%, transparent)' : 'color-mix(in srgb, var(--red) 11%, transparent)',
                       color: r.capturable ? 'var(--green)' : 'var(--red)' }}>
-                      {r.capturable ? 'CLEARS COSTS' : 'NOT VIABLE'}
+                      {r.capturable ? 'ABOVE COST' : 'AT / BELOW COST'}
                     </span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px 12px', fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>
@@ -181,7 +194,7 @@ export default function SpreadMonitor() {
                         <span style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
                           background: r.capturable ? 'color-mix(in srgb, var(--green) 13%, transparent)' : 'color-mix(in srgb, var(--red) 11%, transparent)',
                           color: r.capturable ? 'var(--green)' : 'var(--red)' }}>
-                          {r.capturable ? 'CLEARS COSTS' : 'NOT VIABLE'}
+                          {r.capturable ? 'ABOVE COST' : 'AT / BELOW COST'}
                         </span>
                       </td>
                     </tr>

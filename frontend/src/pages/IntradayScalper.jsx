@@ -22,7 +22,7 @@ export default function IntradayScalper() {
   const run = useCallback(async () => {
     setLoad(true); setErr(null);
     try {
-      const r = await backtestAPI.intraday({ symbols, costBps: Number(costBps) || 18 });
+      const r = await backtestAPI.intraday({ symbols, costBps: Number(costBps) });
       setRes(r.data);
     } catch (e) {
       setErr(e.response?.data?.error || 'Backtest failed');
@@ -96,7 +96,7 @@ export default function IntradayScalper() {
                 <input type="number" min="0" step="1" value={costBps} onChange={e => setCostBps(e.target.value)} className="input"
                   style={{ width: '100%', fontFamily: 'var(--font-mono)' }} />
               </div>
-              <button onClick={run} disabled={loading || !symbols.length} className="btn btn-primary"
+              <button onClick={run} disabled={loading || !symbols.length || costBps === '' || Number(costBps) < 0} className="btn btn-primary"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 18px', opacity: (loading || !symbols.length) ? 0.6 : 1 }}>
                 {loading ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Run backtest
               </button>
@@ -134,7 +134,6 @@ export default function IntradayScalper() {
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                   {res.verdict}
                   {t.costDragPct != null && <> Costs were <b>{t.costDragPct}%</b> of gross.</>}
-                  {t.net > 0 && <> After 20% STCG ≈ <b>{inr(t.netAfterTax)}</b>.</>}
                 </div>
               </div>
 

@@ -31,3 +31,15 @@ test('distinguish feed connectivity from signal freshness',()=>{
   assert.equal(signalSource(signal,Date.parse(signal.timestamp)+61000),'STALE');
   assert.equal(signalSource(signal,Date.parse('2026-12-28T12:42:00Z')),'SESSION_CLOSED');
 });
+
+test('swing sizing respects capital and stop budget independently', async () => {
+  const { evaluateSwing } = await import('../src/utils/swingStrategy.js');
+  const bars = Array.from({length:260}, () => ({h:102,l:99.9,c:100,v:500000}));
+  for (const riskPct of [0.25, 5]) {
+    const {levels} = evaluateSwing(bars,{capital:10000,riskPct});
+    assert.ok(levels.qty > 0);
+    assert.ok(levels.qty * levels.entry <= 10000);
+    assert.ok(levels.risk <= 10000 * riskPct / 100);
+    assert.equal(levels.qty, Math.floor(Math.min(10000 / levels.entry, levels.budget / (levels.entry - levels.sl))));
+  }
+});

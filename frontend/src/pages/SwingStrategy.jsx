@@ -40,7 +40,7 @@ const money = (v, d = 2) => {
 };
 
 const VERDICT = {
-  BREAKOUT: { label: 'FRESH 52WK BREAKOUT', color: 'var(--green)', sub: 'All conditions met — setup is live' },
+  BREAKOUT: { label: 'FRESH 52WK BREAKOUT', color: 'var(--green)', sub: 'All rules passed on this candle' },
   WATCHING: { label: 'WATCHING',            color: 'var(--amber)', sub: 'Trend intact — waiting for a fresh breakout' },
   NO_SETUP: { label: 'NO SETUP',            color: 'var(--red)',   sub: 'Core trend conditions not met' },
 };
@@ -103,7 +103,10 @@ export default function SwingStrategy() {
   const [symbol, setSymbol] = useState('');
   const [capital, setCapital] = useState(200000);
   const [riskPct, setRiskPct] = useState(1.0);
-  const [report, setReport] = useState(null);
+  const [series, setSeries] = useState(null);
+  const requestId = useRef(0);
+  const validSizing = Number.isFinite(capital) && capital >= 10000 && riskPct >= 0.25 && riskPct <= 5;
+  const report = series && validSizing ? evaluateSwing(series, { capital, riskPct }) : null;
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -130,14 +133,14 @@ export default function SwingStrategy() {
   const pollScan = useCallback(async ({ announce = true } = {}) => {
     let misses = 0;
     for (;;) {
-      if (cancelRef.current) { setScan(s => s && { ...s, running: false }); return; }
+      if (cancelRef.current) { setScan(s => s && { ...s, running: false, stopped: true }); return; }
       let st;
       try {
         st = (await swingAPI.state()).data;
         misses = 0;
       } catch {
         misses += 1;
-        if (misses >= 8) { setToast({ msg: 'Lost contact with the backend — it may be restarting. Re-scan in a minute.', type: 'error' }); return; }
+        if (misses >= 8) { setScan(null); setToast({ msg: 'Lost contact with the backend — it may be restarting. Re-scan in a minute.', type: 'error' }); return; }
         await sleep(4000);
         continue;
       }
@@ -146,9 +149,9 @@ export default function SwingStrategy() {
         setScan({ running: true, done: st.done, total: st.total || 1, hits, at: null, server: true });
         await sleep(2500);
       } else {
-        setScan({ running: false, done: st.total, total: st.total || 1, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe });
-        if (announce) {
-          setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No fresh breakouts — all rules strict, no signal today', type: hits.length ? 'success' : 'info' });
+        setScan({ running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe });
+        if (announce && !st.error && !st.errors) {
+          setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No matches in this scan', type: hits.length ? 'success' : 'info' });
         }
         loadHistory(); // scan results are persisted server-side
         return;
@@ -188,7 +191,7 @@ export default function SwingStrategy() {
         pollScan({ announce: false });
       } else if (st?.finishedAt) {
         setScan({
-          running: false, done: st.total, total: st.total || 1,
+          running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error,
           hits: st.hits || [], at: new Date(st.finishedAt), server: true, universe: st.universe,
         });
       }
@@ -200,17 +203,19 @@ export default function SwingStrategy() {
     cancelRef.current = false;
     setScan({ running: true, done: 0, total: UNIVERSE.length, hits: [], at: null });
     const hits = [];
+    let done = 0, errors = 0;
     for (const sym of UNIVERSE) {
       if (cancelRef.current) break;
       try {
         const r = await marketAPI.getCandles(sym, { interval: 'day', days: 420 });
+        if (!r.data?.candles?.length) errors++;
         const rep = evaluateSwing(r.data?.candles || [], { capital, riskPct });
         // STRICT: only report when every rule passes — no partial tiers.
         if (rep.ok && rep.verdict === 'BREAKOUT') {
           hits.push({
             symbol: sym,
             verdict: 'BREAKOUT',
-            signalDate: new Date().toISOString().slice(0, 10),
+            signalDate: String(r.data.candles.at(-1).t).slice(0, 10),
             close: rep.close,
             entry: rep.levels.entry,
             sl: rep.levels.sl,
@@ -220,13 +225,15 @@ export default function SwingStrategy() {
             rr1: rep.levels.rr1,
           });
         }
-      } catch { /* symbol failed — skip, keep scanning */ }
+      } catch { errors++; }
+      done++;
       setScan(s => s && ({ ...s, done: s.done + 1, hits: [...hits] }));
       await new Promise(res => setTimeout(res, 120)); // be gentle on the API
     }
     hits.sort((a, b) => b.rr1 - a.rr1);
-    setScan({ running: false, done: UNIVERSE.length, total: UNIVERSE.length, hits, at: new Date() });
-    setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No fresh breakouts — all rules strict, no signal today', type: hits.length ? 'success' : 'info' });
+    setScan({ running: false, done, errors, stopped: cancelRef.current, total: UNIVERSE.length, hits, at: new Date() });
+    if (cancelRef.current || errors) return;
+    setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No matches in this scan', type: hits.length ? 'success' : 'info' });
   }, [capital, riskPct]);
 
   // Dispatcher: server scan first, in-browser sweep as fallback.
@@ -243,24 +250,27 @@ export default function SwingStrategy() {
     }
   }, [runServerScan, runClientScan]);
 
-  const analyze = useCallback(async (symRaw, cap = capital, risk = riskPct) => {
+  const analyze = useCallback(async (symRaw) => {
     const sym = String(symRaw || '').toUpperCase().trim();
     if (!sym || sym.includes(' ')) { setToast({ msg: 'Enter a valid NSE symbol', type: 'error' }); return; }
-    setLoading(true); setReport(null); setSymbol(sym);
+    const id = ++requestId.current;
+    setLoading(true); setSeries(null); setSymbol(sym);
     try {
       const r = await marketAPI.getCandles(sym, { interval: 'day', days: 420 });
+      if (requestId.current !== id) return;
       const candles = r.data?.candles || [];
-      const rep = evaluateSwing(candles, { capital: cap, riskPct: risk });
+      const rep = evaluateSwing(candles, { capital, riskPct });
       if (!rep.ok) {
         setToast({ msg: rep.reason, type: 'error' });
       } else {
-        setReport(rep);
+        setSeries(candles);
         const v = VERDICT[rep.verdict];
         setToast({ msg: `${sym}: ${v.label}`, type: rep.verdict === 'BREAKOUT' ? 'success' : 'info' });
       }
     } catch (e) {
+      if (requestId.current !== id) return;
       setToast({ msg: e.response?.data?.error || 'Could not load candles — connect Upstox for chart data', type: 'error' });
-    } finally { setLoading(false); }
+    } finally { if (requestId.current === id) setLoading(false); }
   }, [capital, riskPct]);
 
   const v = report ? VERDICT[report.verdict] : null;
@@ -299,13 +309,12 @@ export default function SwingStrategy() {
                 Fresh 52wk Breakout <span style={{ color: 'var(--purple)' }}>· ADP Way</span>
               </div>
               <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.6 }}>
-                Buy strength the day it proves itself: NIFTY-500 stocks in a rising 50/200-DMA uptrend,
-                closing above their 52-week high for the first time on ≥2× volume. Risk 1% per trade,
-                book half at 1.5×ATR, half at 3×ATR, trail the rest — out in 15 sessions if it stalls.
+                The latest daily close is compared with the prior high over up to 252 sessions.
+                Targets use ATR multiples. Reward per unit of risk depends on the stop distance.
               </p>
             </div>
             <div className="ui-hstack" style={{ gap: 8, flexWrap: 'wrap' }}>
-              {['Trend-following', 'Volume-confirmed', '1% risk', 'R:R ≥ 1.5'].map(t => (
+              {['Trend-following', 'Volume-confirmed', 'T1 · 1.5× ATR', 'T2 · 3× ATR'].map(t => (
                 <span key={t} className="mono" style={{
                   fontSize: 10, padding: '3px 9px', borderRadius: 99,
                   background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-secondary)',
@@ -330,7 +339,7 @@ export default function SwingStrategy() {
               <Input type="number" step="0.25" min="0.25" max="5" value={riskPct} onChange={e => setRiskPct(+e.target.value)} />
             </Field>
             <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', paddingBottom: 10 }}>
-              Position sizing uses these on the next evaluation
+              {validSizing ? 'Sizing updates automatically' : 'Use capital ≥ ₹10,000 and risk from 0.25% to 5%'}
             </span>
           </div>
           <div className="ui-hstack ui-wrap" style={{ gap: 6, marginTop: 12 }}>
@@ -344,12 +353,14 @@ export default function SwingStrategy() {
         {/* ── Universe scan: today's signals ── */}
         <Card className="dash-section">
           <CardHeader
-            title="Today's swing signals"
-            sub="All NSE-listed equities · strict — a stock appears only when every rule passes"
+            title="Latest swing scan"
+            sub={scan && !scan.running
+              ? `${scan.done} of ${scan.total} processed · ${scan.hits.length} matches · select a symbol to check its latest candle`
+              : 'NSE equities · all breakout rules must pass'}
             action={
               scan?.running ? (
                 <Button variant="red" size="sm" icon={Square} onClick={() => { cancelRef.current = true; }}>
-                  Stop
+                  {scan.server ? 'Stop watching' : 'Stop scan'}
                 </Button>
               ) : (
                 <Button variant="primary" size="sm" icon={Radar} onClick={runScan}>
@@ -370,7 +381,7 @@ export default function SwingStrategy() {
                 </span>
               </div>
               <div className="meter">
-                <span style={{ width: `${(scan.done / scan.total) * 100}%`, background: 'var(--cyan)' }} />
+                <span style={{ width: `${(scan.done / (scan.total || 1)) * 100}%`, background: 'var(--cyan)' }} />
               </div>
             </div>
           )}
@@ -382,11 +393,13 @@ export default function SwingStrategy() {
             </p>
           )}
 
-          {scan && !scan.running && scan.hits.length === 0 && (
-            <p className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              No stock passed all rules today. Fresh 52-week breakouts on 2× volume are rare —
-              that selectivity is the strategy. Re-scan after the next market close.
-            </p>
+          {scan && !scan.running && (
+            <div className="research-hint" role="status">
+              {scan.error ? 'Scan failed. Results may be incomplete.'
+                : scan.stopped ? 'Stopped watching. Results are partial.'
+                : scan.errors ? `Partial results · ${scan.errors} histories unavailable`
+                : !scan.hits.length ? 'No matches in this scan.' : null}
+            </div>
           )}
 
           {scan?.hits.length > 0 && (
@@ -402,7 +415,7 @@ export default function SwingStrategy() {
               ))}
               {scan.at && (
                 <span className="mono" style={{ fontSize: 9.5, color: 'var(--text-dim)', textAlign: 'right', marginTop: 4 }}>
-                  Scanned {scan.universe || scan.total} stocks · {scan.at.toLocaleTimeString('en-IN', { hour12: false })} · tap a row for the full trade plan
+                  Scan updated {scan.at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })} IST
                 </span>
               )}
             </div>
@@ -457,7 +470,7 @@ export default function SwingStrategy() {
                 <CardHeader
                   style={{ flexWrap: 'wrap', rowGap: 8 }}
                   title={`${symbol} — condition checklist`}
-                  sub={`Close ${money(report.close)} · ATR(14) ${money(report.atr)} (${(report.atrPct * 100).toFixed(2)}%)`}
+                  sub={`${fmtDate(series.at(-1).t)} · Close ${money(report.close)} · ATR(14) ${money(report.atr)} (${(report.atrPct * 100).toFixed(2)}%)`}
                   action={
                     <span className="mono" style={{
                       fontSize: 11, fontWeight: 700, padding: '5px 12px', borderRadius: 8,
@@ -485,7 +498,7 @@ export default function SwingStrategy() {
 
               {/* Trade plan */}
               <Card className="fade-up stagger-1">
-                <CardHeader title="Trade plan" sub={`₹${Number(L.risk).toLocaleString('en-IN')} at risk (${riskPct}%)`} action={<Target size={13} style={{ color: 'var(--text-muted)' }} />} />
+                <CardHeader title="Trade plan" sub={`${money(L.risk)} at stop · ${money(L.budget)} budget`} action={<Target size={13} style={{ color: 'var(--text-muted)' }} />} />
                 <LevelRow label="Entry"            value={money(L.entry)} color="var(--cyan)" />
                 <LevelRow label="Stop loss"        value={money(L.sl)} sub={`−${L.slPct.toFixed(1)}%`} color="var(--red)" />
                 <LevelRow label="T1 · sell 50%"    value={money(L.t1)} sub={`R:R ${L.rr1.toFixed(2)}:1`} color="var(--green)" />
