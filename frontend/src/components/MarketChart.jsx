@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CandlestickChart, ChartLine, RefreshCw } from 'lucide-react';
+import { chartBars, frames } from '../utils/chartFrames.mjs';
 import { marketAPI } from '../services/api';
 
 const format = n => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -95,52 +96,57 @@ export function MarketChart({ name, exchange, bars, children, status }) {
   </section>;
 }
 
-async function loadHistory(symbol) {
-  const response = await marketAPI.getCandles(symbol, { interval: '30minute', days: 20 }).catch(() => null);
-  const unique = new Map((response?.data?.candles || []).map(b => [b.t, b]));
-  if (unique.size) {
-    const bars = [...unique.values()].map(b => ({
-      ...b,
-      label: b.t.slice(5, 10).replace('-', '/') + ' ' + b.t.slice(11, 16),
-      t: b.t.slice(0, 16).replace('T', ' '),
-    }));
-    return { bars, source: 'Upstox · 30 min candles', through: bars.at(-1).t + ' IST' };
-  }
+async function loadHistory(symbol, { interval, days, minutes }) {
+  const params = { interval, days, includeToday: interval === '1minute' };
+  const response = await marketAPI.getCandles(symbol, params).catch(() => null);
+  const bars = chartBars(response?.data?.candles || [], minutes);
+  if (bars.length) return { bars, source: 'Upstox' };
 
-  const { data } = await marketAPI.getStoredPrices(symbol, 130);
-  const bars = (data.data || []).map(row => ({
-    o: +row.open, h: +row.high, l: +row.low, c: +row.close, v: +row.volume || 0,
-    t: String(row.date).slice(0, 10), label: String(row.date).slice(5, 10),
-  })).filter(b => [b.o,b.h,b.l,b.c].every(n => Number.isFinite(n) && n > 0));
-  return { bars, source: 'Stored daily candles', through: bars.at(-1)?.t };
+  const { data } = await marketAPI.getStoredPrices(symbol, 100);
+  const stored = (data.data || []).map(row => ({
+    o: +row.open, h: +row.high, l: +row.low, c: +row.close, v: +row.volume,
+    t: String(row.date).slice(0, 10),
+  }));
+  return { bars: chartBars(stored), source: 'Stored', daily: true };
 }
 
 export function WatchChart({ symbol }) {
-  const [count, setCount] = useState(65);
+  const [frame, setFrame] = useState(() => frames.find(f => f.label === '30m'));
   const [result, setResult] = useState(null);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     let current = true;
-    loadHistory(symbol)
+    loadHistory(symbol, frame)
       .then(history => { if (current) setResult(history); })
       .catch(() => { if (current) setResult({ bars: [] }); });
     return () => { current = false; };
-  }, [symbol, refresh]);
+  }, [symbol, frame, refresh]);
 
-  const bars = result?.bars.slice(-count) || [];
+  const bars = result?.bars || [];
+  const fallback = result?.daily && frame.minutes && bars.length;
+  const visible = fallback ? '1D' : frame.label;
   let status = 'Loading price history…';
   if (result) {
     status = bars.length
-      ? `${result.source} · ${bars.length} bars · Through ${result.through}`
+      ? `${fallback ? frame.label + ' unavailable · ' : ''}${result.source} · ${visible} candles · ${bars[0].t} – ${bars.at(-1).t} IST`
       : 'No candles available. Check your Upstox connection or select another stock.';
   }
 
   return (
     <MarketChart name={symbol} exchange="NSE" bars={bars} status={status}>
-      {[26,65,130].map(n => (
-        <button key={n} aria-pressed={count === n} onClick={() => setCount(n)}>{n} bars</button>
+      {frames.map(f => (
+        <button key={f.label} aria-pressed={visible === f.label}
+          title={f.minutes ? `${f.minutes}-minute candles` : 'Daily candles'}
+          onClick={() => {
+            if (frame === f) {
+              if (!fallback) return;
+              setRefresh(n => n + 1);
+            }
+            setResult(null);
+            setFrame(f);
+          }}>{f.label}</button>
       ))}
-      <button aria-label="Refresh chart" onClick={() => { setResult(null); setRefresh(refresh + 1); }}>
+      <button aria-label="Refresh chart" onClick={() => { setResult(null); setRefresh(n => n + 1); }}>
         <RefreshCw size={15}/>
       </button>
     </MarketChart>

@@ -61,7 +61,7 @@ async function _fetchUpstoxSnapshot(base) {
 // GET /v2/historical-candle/{key}/{interval}/{to}/{from}  (+ intraday for today).
 // interval ∈ 1minute | 30minute | day | week | month. Returns newest-first
 // [ts,o,h,l,c,vol,oi]; we normalise to ascending { t,o,h,l,c,v }.
-async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
+async function getCandles(symbol, { interval = 'day', days = 120, includeToday = false } = {}) {
   const base  = symbolMap.toBase(symbol);
   const key   = symbols.toUpstox(base);
   const token = _getUpstoxAuth()?.getAccessToken?.();
@@ -82,9 +82,9 @@ async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
     logger.debug(`[MarketData] candles ${base}: ${e.message}`);
   }
   // Only merge bars at the requested resolution. The two feeds may overlap.
-  if (interval === '30minute') {
+  if (interval === '30minute' || (includeToday && interval === '1minute')) {
     try {
-      const iurl = `https://api.upstox.com/v2/historical-candle/intraday/${encodeURIComponent(key)}/30minute`;
+      const iurl = `https://api.upstox.com/v2/historical-candle/intraday/${encodeURIComponent(key)}/${interval}`;
       const ires = await axios.get(iurl, { headers, timeout: TIMEOUT_MS });
       for (const c of (ires.data?.data?.candles || [])) rows.push(c);
     } catch (_) {}

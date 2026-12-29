@@ -652,3 +652,5 @@ html {
 @media(max-width:365px) {
   .desk-balances {grid-template-columns:minmax(0,1fr)}
 }
+
+.market-chart .chart-tools { flex-wrap: wrap; }

@@ -53,6 +53,13 @@ async function main() {
   assert.equal(intraday.candles.length,1);
   assert.equal(intraday.candles[0].c,102);
 
+  const minute = await market.getCandles('TEST',{interval:'1minute'});
+  assert.equal(minute.candles[0].c,101);
+  const chart = await market.getCandles('TEST',{interval:'1minute',includeToday:true});
+  assert.ok(requests.at(-1).endsWith('/1minute'));
+  assert.equal(chart.candles.length,1);
+  assert.equal(chart.candles[0].c,102);
+
   const {analyseSpread} = require('../src/services/crossExchangeSpread');
   assert.equal(analyseSpread(100,105,1.5),null);
   assert.equal(analyseSpread(100,Infinity,10),null);
