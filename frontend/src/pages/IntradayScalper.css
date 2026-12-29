@@ -1,0 +1,39 @@
+.intraday-desk { font-variant-numeric: tabular-nums; }
+.intraday-desk .scalp-mode, .scalp-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--cyan) 8%, transparent);
+  color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--cyan) 25%, transparent);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+}
+.scalp-tools, .scalp-guide, .scalp-options { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 16px; }
+.scalp-tools h2, .scalp-chips, .scalp-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.scalp-tools h2 { font-size: 16px; font-weight: 600; margin: 0 0 16px; }
+.scalp-tools h2 svg { color: var(--cyan); }
+.scalp-tools small { margin-left: auto; color: var(--text-muted); }
+.scalp-chips { margin: 12px 0; }
+.scalp-chips button { cursor: pointer; min-height: 34px; }
+.scalp-chips button:hover { color: var(--red); }
+.scalp-options { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); align-items: end; }
+.scalp-options label { font-size: 13px; font-weight: 500; }
+.scalp-options .input { display: block; width: 100%; margin-top: 6px; min-height: 40px; }
+.scalp-actions { justify-content: space-between; border-top: 1px solid var(--border); padding-top: 14px; }
+.intraday-desk p, .scalp-note { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+.scalp-note { margin-bottom: 14px; }
+.scalp-note strong { color: var(--text-primary); }
+.scalp-note p { color: var(--amber); }
+.intraday-desk .scalp-guide { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
+.scalp-guide b { display: block; color: var(--cyan); font-size: 14px; margin-bottom: 6px; }
+.intraday-desk table :is(td, th):not(:first-child) { text-align: right; padding: 10px 12px; }
+@media(max-width: 1060px) {
+  .scalp-tools, .intraday-desk .scalp-guide { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 540px) {
+  .scalp-options { grid-template-columns: minmax(0,1fr); }
+  .scalp-actions button { width: 100%; }
+}

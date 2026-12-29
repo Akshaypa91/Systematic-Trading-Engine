@@ -87,17 +87,22 @@ async function prefilterUniverse(universe, token, sleep) {
       // Response keys vary ('SEG:ISIN' or 'SEG:SYMBOL') — index both ways.
       const byKey = {};
       for (const [k, v] of Object.entries(data)) {
+        if (v?.instrument_token) byKey[v.instrument_token] = v;
         byKey[k.replace(':', '|')] = v;
         const part = k.split(':')[1];
         if (part) byKey[part] = v;
       }
       for (const e of chunk) {
         const q = byKey[e.key] || byKey[e.symbol];
-        if (!q) continue; // no quote at all → cannot pass liquidity anyway
-        const ltp = Number(q.last_price);
-        const vol = Number(q.volume);
-        const prevClose = ltp - Number(q.net_change ?? 0);
-        if (!isFinite(ltp) || !isFinite(vol)) continue;
+        const ltp = Number(q?.last_price);
+        const vol = Number(q?.volume);
+        const prevClose = q?.net_change == null ? Number(q?.ohlc?.close) : ltp - Number(q.net_change);
+        // An incomplete quote cannot disqualify a symbol. Check its daily bars.
+        if (q?.volume == null || ![ltp, vol, prevClose].every(Number.isFinite) ||
+            ltp <= 0 || prevClose <= 0 || vol < 0) {
+          survivors.push(e);
+          continue;
+        }
         if (ltp > 50 && vol * ltp > 20000000 && prevClose > 0 && ltp > prevClose * 1.005) {
           survivors.push(e);
         }
@@ -296,11 +301,11 @@ async function runScan() {
     return { started: false, running: false, error: state.error };
   }
 
-  const universe = await getUniverse();
+  // Reserve the scan before the first await so concurrent requests share one job.
   state.running = true;
   state.done = 0;
-  state.total = universe.length;
-  state.universe = universe.length;
+  state.total = 0;
+  state.universe = 0;
   state.startedAt = new Date().toISOString();
   state.finishedAt = null;
   state.hits = [];
@@ -308,6 +313,9 @@ async function runScan() {
   state.error = null;
 
   (async () => {
+    const universe = await getUniverse();
+    if (!universe.length) throw new Error('No instruments available for the scan');
+    state.total = state.universe = universe.length;
     logger.info(`[SwingScan] Scanning ${universe.length} NSE equities (strict — all rules must pass)`);
 
     // Phase 1: batch-quote pre-filter (price / liquidity / up-move) — cheap.
@@ -324,6 +332,7 @@ async function runScan() {
         const { symbol, key } = survivors[i];
         try {
           const candles = await fetchDailyCandles(key, token);
+          if (!candles.length) state.errors += 1;
           const rep = evaluateSwing(candles);
           if (rep.ok && rep.breakout) {
             state.hits.push({ symbol, verdict: 'BREAKOUT', ...rep, ok: undefined, breakout: undefined });

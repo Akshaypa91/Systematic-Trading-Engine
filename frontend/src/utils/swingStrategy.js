@@ -13,7 +13,7 @@
 //
 //   entry = close × 1.001            sl = max(low, lowest(low,5)) × 0.995
 //   t1 = entry + 1.5×ATR (sell 50%)  t2 = entry + 3×ATR (sell 50%)
-//   qty = floor(capital × risk% / (entry − sl))
+//   qty = floor(min(capital / entry, risk budget / (entry − sl)))
 //
 // Exits: 2 consecutive closes below 10-EMA, or 15-trading-day time stop.
 
@@ -116,9 +116,9 @@ export function evaluateSwing(candles, { capital = 200000, riskPct = 1 } = {}) {
       detail: `Δ50: ${(sma50 - sma50p5).toFixed(2)} · Δ200: ${(sma200 - sma200p5).toFixed(2)}` },
     { key: 'fresh',  label: 'Fresh 52-week breakout',            pass: close >= high52Prev && prevClose < high52Prev,
       detail: `52wk high ₹${high52Prev?.toFixed(2)} · prev close ₹${prevClose.toFixed(2)}` },
-    { key: 'vol',    label: 'Volume surge ≥ 2× 50-day avg',      pass: volSma50 != null && volume > volSma50 * 2,
+    { key: 'vol',    label: 'Volume surge > 2× 50-day avg',      pass: volSma50 != null && volume > volSma50 * 2,
       detail: `${(volume / 1e6).toFixed(2)}M vs avg ${(volSma50 / 1e6).toFixed(2)}M` },
-    { key: 'move',   label: 'Up-move ≥ 0.5% today',              pass: close > prevClose * 1.005,
+    { key: 'move',   label: 'Up-move > 0.5%',              pass: close > prevClose * 1.005,
       detail: `${(((close / prevClose) - 1) * 100).toFixed(2)}%` },
     { key: 'liq',    label: 'Liquidity > ₹2 Cr traded',          pass: volume * close > 20000000,
       detail: `₹${((volume * close) / 1e7).toFixed(2)} Cr` },
@@ -138,7 +138,9 @@ export function evaluateSwing(candles, { capital = 200000, riskPct = 1 } = {}) {
   const t2 = entry + 3.0 * atr;
   const rr1 = slDist > 0 ? (t1 - entry) / slDist : 0;
   const rr2 = slDist > 0 ? (t2 - entry) / slDist : 0;
-  const qty = slDist > 0 ? Math.floor((capital * (riskPct / 100)) / slDist) : 0;
+  const budget = capital * (riskPct / 100);
+  const qty = slDist > 0 && entry > 0 && Number.isFinite(budget) && budget > 0 && capital > 0
+    ? Math.floor(Math.min(capital / entry, budget / slDist)) : 0;
   const qtyHalf = Math.floor(qty / 2);
 
   const trailExit = close < e10 && prevClose < e10p;
@@ -148,7 +150,7 @@ export function evaluateSwing(candles, { capital = 200000, riskPct = 1 } = {}) {
     verdict: breakout ? 'BREAKOUT' : coreTrend ? 'WATCHING' : 'NO_SETUP',
     checks,
     close, atr, atrPct, sma50, sma200, high52Prev,
-    levels: { entry, sl, slPct, t1, t2, rr1, rr2, qty, qtyHalf, risk: capital * (riskPct / 100) },
+    levels: { entry, sl, slPct, t1, t2, rr1, rr2, qty, qtyHalf, risk: qty * slDist, budget },
     exits: { trailExit, ema10: e10, timeStopDays: 15 },
   };
 }

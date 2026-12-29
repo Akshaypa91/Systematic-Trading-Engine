@@ -57830,3 +57830,916 @@
 {"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-28 21:14:46.116"}
 {"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-28 21:14:46.119"}
 {"level":"info","message":"[App] SIGINT — shutting down","timestamp":"2026-12-28 21:16:11.749"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:02:06.888"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:02:09.916"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:02:09.917"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:02:09.918"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:02:26.099"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:02:26.100"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:02:26.101"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:02:26.101"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:02:26.101"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:02:26.102"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:02:26.300"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:02:26.312"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:02:26.313"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:02:26.316"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:02:26.317"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:02:26.320"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:02:26.321"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:02:26.321"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:02:26.321"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:02:26.702"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:02:26.703"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:02:26.703"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:02:29.683"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: Request failed with status code 404","timestamp":"2026-12-29 10:02:30.030"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:02:30.420"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:02:30.583"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:02:30.759"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: Request failed with status code 404","timestamp":"2026-12-29 10:02:31.065"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:02:31.272"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:02:31.447"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:02:31.447"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: Request failed with status code 404","timestamp":"2026-12-29 10:02:32.116"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:02:32.334"}
+{"level":"warn","message":"[MarketData] Finnhub HDFCBANK: Finnhub bad price 0","timestamp":"2026-12-29 10:02:32.334"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: Request failed with status code 404","timestamp":"2026-12-29 10:02:32.707"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: Request failed with status code 404","timestamp":"2026-12-29 10:03:00.208"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: Request failed with status code 404","timestamp":"2026-12-29 10:03:00.501"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: Request failed with status code 404","timestamp":"2026-12-29 10:03:00.734"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: Request failed with status code 404","timestamp":"2026-12-29 10:03:00.990"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: Request failed with status code 404","timestamp":"2026-12-29 10:03:01.223"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:56.426"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:56.521"}
+{"level":"info","message":"[CorpLoader] ADANIENT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:56.718"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:56.791"}
+{"level":"info","message":"[CorpLoader] ADANIPORTS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:56.874"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:56.937"}
+{"level":"info","message":"[CorpLoader] APOLLOHOSP: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:57.045"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:57.101"}
+{"level":"info","message":"[CorpLoader] ASIANPAINT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:57.252"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:57.305"}
+{"level":"info","message":"[CorpLoader] AXISBANK: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:03:57.568"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:57.641"}
+{"level":"info","message":"[CorpLoader] BAJAJ-AUTO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:03:57.839"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:57.897"}
+{"level":"info","message":"[CorpLoader] BAJFINANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:03:58.286"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:58.345"}
+{"level":"info","message":"[CorpLoader] BAJAJFINSV: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:03:58.509"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:58.648"}
+{"level":"info","message":"[CorpLoader] BPCL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:03:58.791"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:58.850"}
+{"level":"info","message":"[CorpLoader] BHARTIARTL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:58.918"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:58.968"}
+{"level":"info","message":"[CorpLoader] BRITANNIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:59.043"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:59.184"}
+{"level":"info","message":"[CorpLoader] CIPLA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:59.302"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:59.358"}
+{"level":"info","message":"[CorpLoader] COALINDIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:03:59.466"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:59.523"}
+{"level":"info","message":"[CorpLoader] DIVISLAB: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:03:59.741"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:03:59.803"}
+{"level":"info","message":"[CorpLoader] DRREDDY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:00.027"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:00.076"}
+{"level":"info","message":"[CorpLoader] EICHERMOT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:00.234"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:00.293"}
+{"level":"info","message":"[CorpLoader] GRASIM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:00.512"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: Request failed with status code 404","timestamp":"2026-12-29 10:04:00.560"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:00.565"}
+{"level":"info","message":"[CorpLoader] HCLTECH: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:00.715"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:00.773"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: Request failed with status code 404","timestamp":"2026-12-29 10:04:00.801"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: Request failed with status code 404","timestamp":"2026-12-29 10:04:01.025"}
+{"level":"info","message":"[CorpLoader] HDFCBANK: 20 rows → 3 split/bonus → 3 saved","timestamp":"2026-12-29 10:04:01.094"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.146"}
+{"level":"info","message":"[CorpLoader] HDFCLIFE: 10 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:01.239"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: Request failed with status code 404","timestamp":"2026-12-29 10:04:01.251"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.294"}
+{"level":"info","message":"[CorpLoader] HEROMOTOCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:01.346"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.419"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: Request failed with status code 404","timestamp":"2026-12-29 10:04:01.470"}
+{"level":"info","message":"[CorpLoader] HINDALCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:01.489"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.542"}
+{"level":"info","message":"[CorpLoader] HINDUNILVR: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:01.619"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.669"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: Request failed with status code 404","timestamp":"2026-12-29 10:04:01.699"}
+{"level":"info","message":"[CorpLoader] ICICIBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:04:01.899"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: Request failed with status code 404","timestamp":"2026-12-29 10:04:01.926"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:01.957"}
+{"level":"info","message":"[CorpLoader] ITC: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:02.112"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:02.173"}
+{"level":"info","message":"[CorpLoader] INDUSINDBK: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:02.297"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:02.348"}
+{"level":"info","message":"[CorpLoader] INFY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:02.591"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:02.649"}
+{"level":"info","message":"[CorpLoader] JSWSTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:02.830"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:02.890"}
+{"level":"info","message":"[CorpLoader] KOTAKBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:04:03.161"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:03.246"}
+{"level":"info","message":"[CorpLoader] LTIM: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:03.301"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:03.362"}
+{"level":"info","message":"[CorpLoader] LT: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:03.524"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:03.574"}
+{"level":"info","message":"[CorpLoader] M&M: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:03.752"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:03.820"}
+{"level":"info","message":"[CorpLoader] MARUTI: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:03.867"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:04.700"}
+{"level":"info","message":"[CorpLoader] NESTLEIND: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:04:04.937"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:06.746"}
+{"level":"info","message":"[CorpLoader] NTPC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:06.874"}
+{"ip":"::1","level":"warn","message":"GET / → 404 (4ms)","ms":4,"timestamp":"2026-12-29 10:04:08.219","traceId":"my87oouv-0001","userId":null}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:08.803"}
+{"level":"info","message":"[CorpLoader] ONGC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:04:08.901"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:10.848"}
+{"level":"info","message":"[CorpLoader] POWERGRID: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:04:11.071"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:04:12.975"}
+{"level":"info","message":"[CorpLoader] RELIANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:04:13.171"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:04:14.594"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:04:16.091"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:04:16.092"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:04:16.092"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:04:24.887"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:04:24.889"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:04:24.890"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:04:24.890"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:04:24.890"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:04:24.891"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:04:24.970"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:04:24.979"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:04:24.980"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:04:24.984"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:04:24.986"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:04:24.989"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:04:24.991"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:04:24.991"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:04:24.991"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:04:25.047"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:04:25.047"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:04:25.047"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:04:25.396"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:04:25.505"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:04:26.018"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:04:26.238"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:04:26.676"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:04:26.862"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:04:26.862"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:04:27.295"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:04:27.296"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:05:10.510"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:05:12.225"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:05:12.226"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:05:12.226"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:05:22.421"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:05:22.423"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:05:22.423"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:05:22.424"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:05:22.425"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:05:22.425"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:05:22.425"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:05:22.507"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:05:22.517"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:05:22.517"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:05:22.519"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:05:22.520"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:05:22.521"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:05:22.522"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:05:22.522"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:05:22.522"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:05:22.612"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:05:22.613"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:05:22.613"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:05:22.758"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:05:22.992"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:05:23.494"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:05:23.674"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:05:24.102"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:05:24.284"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:05:24.284"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:05:24.712"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:05:24.712"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:05:55.383"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:05:56.904"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:05:56.905"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:05:56.905"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:06:00.701"}
+{"level":"info","message":"[Backtest] TEST | strategy=TREND_FOLLOWING | bars=205 | capital=₹100,000 | regime=true","timestamp":"2026-12-29 10:06:01.067"}
+{"level":"info","message":"[Backtest] Done | return=-0.15% | sharpe=-23.966 | trades=1 | winRate=0.0% | totalCosts=₹56.94","timestamp":"2026-12-29 10:06:01.068"}
+{"level":"info","message":"[Backtest] TEST | strategy=TREND_FOLLOWING | bars=205 | capital=₹100,000 | regime=true","timestamp":"2026-12-29 10:06:01.068"}
+{"level":"info","message":"[Backtest] Done | return=-0.15% | sharpe=-23.966 | trades=1 | winRate=0.0% | totalCosts=₹56.94","timestamp":"2026-12-29 10:06:01.068"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:06:02.209"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:06:02.209"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:06:02.210"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:06:11.266"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:06:11.268"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:06:11.269"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:06:11.269"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:06:11.269"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:06:11.269"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:06:11.269"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:06:11.270"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:06:11.270"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:06:11.270"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:06:11.270"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:06:11.270"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:06:11.344"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:06:11.357"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:06:11.357"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:06:11.363"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:06:11.364"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:06:11.366"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:06:11.368"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:06:11.368"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:06:11.368"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:06:11.417"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:06:11.418"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:06:11.419"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:06:11.663"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:06:11.822"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:06:12.339"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:06:12.547"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:06:13.002"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:06:13.199"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:06:13.199"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:06:13.652"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:06:13.652"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:06:45.460"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:06:46.946"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:06:46.946"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:06:46.947"}
+{"level":"info","message":"[Backtest] TEST | strategy=TREND_FOLLOWING | bars=205 | capital=₹100,000 | regime=true","timestamp":"2026-12-29 10:06:50.868"}
+{"level":"info","message":"[Backtest] Done | return=-0.15% | sharpe=-23.966 | trades=1 | winRate=0.0% | totalCosts=₹56.94","timestamp":"2026-12-29 10:06:50.869"}
+{"level":"info","message":"[Backtest] TEST | strategy=TREND_FOLLOWING | bars=205 | capital=₹100,000 | regime=true","timestamp":"2026-12-29 10:06:50.869"}
+{"level":"info","message":"[Backtest] Done | return=-0.15% | sharpe=-23.966 | trades=1 | winRate=0.0% | totalCosts=₹56.94","timestamp":"2026-12-29 10:06:50.869"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:06:56.125"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:06:56.126"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:06:56.126"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:06:56.127"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:06:56.127"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:06:56.127"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:06:56.127"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:06:56.127"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:06:56.128"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:06:56.128"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:06:56.128"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:06:56.128"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:06:56.203"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:06:56.214"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:06:56.214"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:06:56.218"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:06:56.220"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:06:56.222"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:06:56.223"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:06:56.223"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:06:56.224"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:06:56.280"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:06:56.281"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:06:56.281"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:06:56.503"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:06:56.731"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:06:57.738"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:06:57.926"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:06:58.429"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:06:58.623"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:06:58.623"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:06:59.059"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:06:59.060"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:26.284"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:26.299"}
+{"level":"info","message":"[CorpLoader] ADANIENT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:26.483"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:26.534"}
+{"level":"info","message":"[CorpLoader] ADANIPORTS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:26.674"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:26.743"}
+{"level":"info","message":"[CorpLoader] APOLLOHOSP: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:26.789"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:26.843"}
+{"level":"info","message":"[CorpLoader] ASIANPAINT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:26.932"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:27.015"}
+{"level":"info","message":"[CorpLoader] AXISBANK: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:27.130"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:27.195"}
+{"level":"info","message":"[CorpLoader] BAJAJ-AUTO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:27.440"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:27.495"}
+{"level":"info","message":"[CorpLoader] BAJFINANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:08:27.709"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:27.764"}
+{"level":"info","message":"[CorpLoader] BAJAJFINSV: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:27.965"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.028"}
+{"level":"info","message":"[CorpLoader] BPCL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:28.224"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.275"}
+{"level":"info","message":"[CorpLoader] BHARTIARTL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:28.381"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.454"}
+{"level":"info","message":"[CorpLoader] BRITANNIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:28.519"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.589"}
+{"level":"info","message":"[CorpLoader] CIPLA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:28.652"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.715"}
+{"level":"info","message":"[CorpLoader] COALINDIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:28.853"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:28.942"}
+{"level":"info","message":"[CorpLoader] DIVISLAB: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:29.027"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:29.087"}
+{"level":"info","message":"[CorpLoader] DRREDDY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:29.240"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:29.300"}
+{"level":"info","message":"[CorpLoader] EICHERMOT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:29.438"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:29.488"}
+{"level":"info","message":"[CorpLoader] GRASIM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:29.546"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:29.593"}
+{"level":"info","message":"[CorpLoader] HCLTECH: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:29.674"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:29.723"}
+{"level":"info","message":"[CorpLoader] HDFCBANK: 20 rows → 3 split/bonus → 3 saved","timestamp":"2026-12-29 10:08:30.013"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.081"}
+{"level":"info","message":"[CorpLoader] HDFCLIFE: 10 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:30.154"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.205"}
+{"level":"info","message":"[CorpLoader] HEROMOTOCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:30.271"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.329"}
+{"level":"info","message":"[CorpLoader] HINDALCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:30.397"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.493"}
+{"level":"info","message":"[CorpLoader] HINDUNILVR: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:30.543"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.678"}
+{"level":"info","message":"[CorpLoader] ICICIBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:08:30.796"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:30.848"}
+{"level":"info","message":"[CorpLoader] ITC: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:31.100"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:31.229"}
+{"level":"info","message":"[CorpLoader] INDUSINDBK: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:31.234"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:31.305"}
+{"level":"info","message":"[CorpLoader] INFY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:31.449"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:31.506"}
+{"level":"info","message":"[CorpLoader] JSWSTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:31.657"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:31.709"}
+{"level":"info","message":"[CorpLoader] KOTAKBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:08:31.933"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:31.996"}
+{"level":"info","message":"[CorpLoader] LTIM: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:32.077"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:32.137"}
+{"level":"info","message":"[CorpLoader] LT: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:32.283"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:32.345"}
+{"level":"info","message":"[CorpLoader] M&M: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:32.509"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:32.566"}
+{"level":"info","message":"[CorpLoader] MARUTI: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:32.662"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:34.404"}
+{"level":"info","message":"[CorpLoader] NESTLEIND: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:34.560"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:36.447"}
+{"level":"info","message":"[CorpLoader] NTPC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:36.573"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:38.493"}
+{"level":"info","message":"[CorpLoader] ONGC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:38.568"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:40.558"}
+{"level":"info","message":"[CorpLoader] POWERGRID: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:08:40.753"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:42.596"}
+{"level":"info","message":"[CorpLoader] RELIANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:08:42.841"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:44.653"}
+{"level":"info","message":"[CorpLoader] SBILIFE: 8 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:44.734"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:46.695"}
+{"level":"info","message":"[CorpLoader] SBIN: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:46.776"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:48.812"}
+{"level":"info","message":"[CorpLoader] SUNPHARMA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:48.898"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:50.807"}
+{"level":"info","message":"[CorpLoader] TCS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:50.966"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:52.850"}
+{"level":"info","message":"[CorpLoader] TATACONSUM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:52.895"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:55.000"}
+{"level":"info","message":"[CorpLoader] TATAMOTORS: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:55.138"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:56.944"}
+{"level":"info","message":"[CorpLoader] TATASTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:08:57.084"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:08:59.015"}
+{"level":"info","message":"[CorpLoader] TECHM: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:08:59.154"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:09:01.103"}
+{"level":"info","message":"[CorpLoader] TITAN: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:09:01.251"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:09:03.189"}
+{"level":"info","message":"[CorpLoader] ULTRACEMCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:09:03.249"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:09:05.148"}
+{"level":"info","message":"[CorpLoader] UPL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:09:05.281"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:09:07.204"}
+{"level":"info","message":"[CorpLoader] WIPRO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:09:07.363"}
+{"level":"info","message":"[Scheduler] Corp-actions sync: 28 action(s) saved across 50 symbols (0 fetch errors)","timestamp":"2026-12-29 10:09:07.363"}
+{"level":"info","message":"[Scheduler] Live signals: 0 generated, 0 errors","timestamp":"2026-12-29 10:11:56.128"}
+{"level":"info","message":"[Scheduler] Live signals: 0 generated, 0 errors","timestamp":"2026-12-29 10:16:56.127"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:18:27.396"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:18:28.958"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:18:28.958"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:18:28.959"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:18:38.005"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:18:38.007"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:18:38.008"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:18:38.010"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:18:38.010"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:18:38.092"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:18:38.103"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:18:38.103"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:18:38.106"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:18:38.108"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:18:38.110"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:18:38.208"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:18:38.209"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:18:38.210"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:18:38.388"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:18:38.556"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:18:39.150"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:18:39.348"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:18:39.784"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:18:39.967"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:18:39.967"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:18:40.405"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:18:40.405"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:19:39.966"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:19:41.512"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:19:41.512"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:19:41.513"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:19:50.799"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:19:50.872"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:19:50.878"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:19:50.878"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:19:50.880"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:19:50.881"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:19:50.882"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:19:51.118"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:19:51.314"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:19:51.935"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:19:52.177"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:19:52.609"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:19:52.796"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:19:52.796"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:19:53.214"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:19:53.214"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:20.927"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:20.949"}
+{"level":"info","message":"[CorpLoader] ADANIENT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:21.087"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:21.150"}
+{"level":"info","message":"[CorpLoader] ADANIPORTS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:21.307"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:21.363"}
+{"level":"info","message":"[CorpLoader] APOLLOHOSP: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:21.413"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:21.728"}
+{"level":"info","message":"[CorpLoader] ASIANPAINT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:21.916"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:21.972"}
+{"level":"info","message":"[CorpLoader] AXISBANK: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:22.098"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:22.154"}
+{"level":"info","message":"[CorpLoader] BAJAJ-AUTO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:22.263"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:22.319"}
+{"level":"info","message":"[CorpLoader] BAJFINANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:21:22.619"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:22.710"}
+{"level":"info","message":"[CorpLoader] BAJAJFINSV: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:23.106"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:23.187"}
+{"level":"info","message":"[CorpLoader] BPCL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:23.409"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:23.466"}
+{"level":"info","message":"[CorpLoader] BHARTIARTL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:23.550"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:23.602"}
+{"level":"info","message":"[CorpLoader] BRITANNIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:23.963"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:24.016"}
+{"level":"info","message":"[CorpLoader] CIPLA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:24.118"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:24.199"}
+{"level":"info","message":"[CorpLoader] COALINDIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:24.304"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:24.387"}
+{"level":"info","message":"[CorpLoader] DIVISLAB: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:24.719"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:24.773"}
+{"level":"info","message":"[CorpLoader] DRREDDY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:24.940"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:25.011"}
+{"level":"info","message":"[CorpLoader] EICHERMOT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:25.100"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:25.176"}
+{"level":"info","message":"[CorpLoader] GRASIM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:25.372"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:25.445"}
+{"level":"info","message":"[CorpLoader] HCLTECH: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:25.531"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:25.587"}
+{"level":"info","message":"[CorpLoader] HDFCBANK: 20 rows → 3 split/bonus → 3 saved","timestamp":"2026-12-29 10:21:25.923"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:25.985"}
+{"level":"info","message":"[CorpLoader] HDFCLIFE: 10 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:26.168"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:26.239"}
+{"level":"info","message":"[CorpLoader] HEROMOTOCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:26.347"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:26.472"}
+{"level":"info","message":"[CorpLoader] HINDALCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:26.530"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:26.607"}
+{"level":"info","message":"[CorpLoader] HINDUNILVR: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:26.707"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:26.766"}
+{"level":"info","message":"[CorpLoader] ICICIBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:21:27.045"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:27.101"}
+{"level":"info","message":"[CorpLoader] ITC: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:27.268"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:27.325"}
+{"level":"info","message":"[CorpLoader] INDUSINDBK: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:27.451"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:27.506"}
+{"level":"info","message":"[CorpLoader] INFY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:27.716"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:27.781"}
+{"level":"info","message":"[CorpLoader] JSWSTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:27.857"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:27.947"}
+{"level":"info","message":"[CorpLoader] KOTAKBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:21:28.126"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:28.199"}
+{"level":"info","message":"[CorpLoader] LTIM: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:28.382"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:28.442"}
+{"level":"info","message":"[CorpLoader] LT: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:28.580"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:28.653"}
+{"level":"info","message":"[CorpLoader] M&M: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:28.824"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:28.894"}
+{"level":"info","message":"[CorpLoader] MARUTI: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:28.953"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:29.560"}
+{"level":"info","message":"[CorpLoader] NESTLEIND: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:21:29.728"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:31.639"}
+{"level":"info","message":"[CorpLoader] NTPC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:31.708"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:33.666"}
+{"level":"info","message":"[CorpLoader] ONGC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:34.073"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:35.722"}
+{"level":"info","message":"[CorpLoader] POWERGRID: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:21:36.048"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:37.792"}
+{"level":"info","message":"[CorpLoader] RELIANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:21:38.070"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:39.896"}
+{"level":"info","message":"[CorpLoader] SBILIFE: 8 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:40.195"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:41.958"}
+{"level":"info","message":"[CorpLoader] SBIN: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:42.031"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:21:44.033"}
+{"level":"info","message":"[CorpLoader] SUNPHARMA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:21:44.195"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:21:45.597"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:21:47.360"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:21:47.360"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:21:47.361"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:21:53.542"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:21:55.063"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:21:55.064"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:21:55.064"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:22:04.709"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:22:04.711"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:22:04.712"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:22:04.712"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:22:04.713"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:22:04.795"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:22:04.805"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:22:04.805"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:22:04.808"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:22:04.809"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:22:04.811"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:22:04.813"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:22:04.813"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:22:04.813"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:22:04.883"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:22:04.884"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:22:04.884"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:22:05.090"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:22:05.267"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:22:05.772"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:22:06.129"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:22:06.567"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:22:06.752"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:22:06.753"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:22:07.211"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:22:07.211"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:23:09.253"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:23:10.779"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:23:10.780"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:23:10.780"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:23:15.042"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:23:16.598"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:23:16.599"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:23:16.600"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:23:26.517"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:23:26.518"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:23:26.519"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:23:26.519"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:23:26.520"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:23:26.596"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:23:26.606"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:23:26.607"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:23:26.609"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:23:26.610"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:23:26.612"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:23:26.614"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:23:26.614"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:23:26.614"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:23:26.670"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:23:26.671"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:23:26.671"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:23:26.886"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:23:27.063"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:23:27.559"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:23:27.750"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:23:28.164"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:23:28.346"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:23:28.346"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:23:28.780"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:23:28.781"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:56.664"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:56.676"}
+{"level":"info","message":"[CorpLoader] ADANIENT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:56.805"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:56.859"}
+{"level":"info","message":"[CorpLoader] ADANIPORTS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:56.945"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:56.995"}
+{"level":"info","message":"[CorpLoader] APOLLOHOSP: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:57.062"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:57.113"}
+{"level":"info","message":"[CorpLoader] ASIANPAINT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:57.240"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:57.289"}
+{"level":"info","message":"[CorpLoader] AXISBANK: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:57.452"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:57.587"}
+{"level":"info","message":"[CorpLoader] BAJAJ-AUTO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:57.737"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:57.785"}
+{"level":"info","message":"[CorpLoader] BAJFINANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:24:58.013"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.068"}
+{"level":"info","message":"[CorpLoader] BAJAJFINSV: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:58.187"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.259"}
+{"level":"info","message":"[CorpLoader] BPCL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:58.368"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.423"}
+{"level":"info","message":"[CorpLoader] BHARTIARTL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:58.494"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.563"}
+{"level":"info","message":"[CorpLoader] BRITANNIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:58.714"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.776"}
+{"level":"info","message":"[CorpLoader] CIPLA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:58.863"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:58.924"}
+{"level":"info","message":"[CorpLoader] COALINDIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:59.008"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:59.066"}
+{"level":"info","message":"[CorpLoader] DIVISLAB: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:59.192"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:59.242"}
+{"level":"info","message":"[CorpLoader] DRREDDY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:24:59.521"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:59.585"}
+{"level":"info","message":"[CorpLoader] EICHERMOT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:59.660"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:59.727"}
+{"level":"info","message":"[CorpLoader] GRASIM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:24:59.777"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:24:59.826"}
+{"level":"info","message":"[CorpLoader] HCLTECH: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:00.020"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:00.088"}
+{"level":"info","message":"[CorpLoader] HDFCBANK: 20 rows → 3 split/bonus → 3 saved","timestamp":"2026-12-29 10:25:00.390"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:00.476"}
+{"level":"info","message":"[CorpLoader] HDFCLIFE: 10 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:00.505"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:00.581"}
+{"level":"info","message":"[CorpLoader] HEROMOTOCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:00.665"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:00.717"}
+{"level":"info","message":"[CorpLoader] HINDALCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:00.848"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:00.901"}
+{"level":"info","message":"[CorpLoader] HINDUNILVR: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:00.965"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:01.017"}
+{"level":"info","message":"[CorpLoader] ICICIBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:25:01.327"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:01.391"}
+{"level":"info","message":"[CorpLoader] ITC: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:01.576"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:01.630"}
+{"level":"info","message":"[CorpLoader] INDUSINDBK: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:01.709"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:01.793"}
+{"level":"info","message":"[CorpLoader] INFY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:01.883"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:01.953"}
+{"level":"info","message":"[CorpLoader] JSWSTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:02.036"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:02.105"}
+{"level":"info","message":"[CorpLoader] KOTAKBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:25:02.309"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:02.363"}
+{"level":"info","message":"[CorpLoader] LTIM: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:02.435"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:02.516"}
+{"level":"info","message":"[CorpLoader] LT: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:02.637"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:02.690"}
+{"level":"info","message":"[CorpLoader] M&M: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:02.823"}
+{"level":"info","message":"[CorpLoader] MARUTI: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:03.026"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:03.079"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:05.006"}
+{"level":"info","message":"[CorpLoader] NESTLEIND: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:05.153"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:07.082"}
+{"level":"info","message":"[CorpLoader] NTPC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:07.092"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:09.113"}
+{"level":"info","message":"[CorpLoader] ONGC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:09.288"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:11.656"}
+{"level":"info","message":"[CorpLoader] POWERGRID: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:25:11.886"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:13.216"}
+{"level":"info","message":"[CorpLoader] RELIANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:25:13.533"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:15.272"}
+{"level":"info","message":"[CorpLoader] SBILIFE: 8 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:15.383"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:17.310"}
+{"level":"info","message":"[CorpLoader] SBIN: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:17.432"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:19.369"}
+{"level":"info","message":"[CorpLoader] SUNPHARMA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:19.483"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:21.654"}
+{"level":"info","message":"[CorpLoader] TCS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:21.834"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:23.468"}
+{"level":"info","message":"[CorpLoader] TATACONSUM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:23.676"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:25.518"}
+{"level":"info","message":"[CorpLoader] TATAMOTORS: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:25.674"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:27.617"}
+{"level":"info","message":"[CorpLoader] TATASTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:27.670"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:29.713"}
+{"level":"info","message":"[CorpLoader] TECHM: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:29.946"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:31.674"}
+{"level":"info","message":"[CorpLoader] TITAN: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:31.847"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:33.718"}
+{"level":"info","message":"[CorpLoader] ULTRACEMCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:25:33.905"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:35.777"}
+{"level":"info","message":"[CorpLoader] UPL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:35.960"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:25:37.819"}
+{"level":"info","message":"[CorpLoader] WIPRO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:25:38.062"}
+{"level":"info","message":"[Scheduler] Corp-actions sync: 28 action(s) saved across 50 symbols (0 fetch errors)","timestamp":"2026-12-29 10:25:38.063"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:25:46.823"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:25:47.328"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:25:47.328"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:25:47.329"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:25:56.410"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:25:56.412"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:25:56.412"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:25:56.412"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:25:56.413"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:25:56.491"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:25:56.502"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:25:56.502"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:25:56.506"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:25:56.507"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:25:56.509"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:25:56.511"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:25:56.511"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:25:56.511"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:25:56.581"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:25:56.582"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:25:56.582"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:25:56.759"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:25:56.972"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:25:57.526"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:25:57.834"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:25:58.258"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:25:58.451"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:25:58.451"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:25:58.884"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:25:58.884"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:26:08.682"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:26:09.150"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:26:09.151"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:26:09.151"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:26:18.259"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:26:18.260"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:26:18.261"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:26:18.261"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:26:18.261"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:26:18.261"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:26:18.262"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:26:18.339"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:26:18.348"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:26:18.348"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:26:18.352"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:26:18.353"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:26:18.356"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:26:18.358"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:26:18.358"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:26:18.358"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:26:18.412"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:26:18.413"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:26:18.414"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:26:18.594"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:26:18.742"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:26:19.235"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:26:19.426"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:26:19.862"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:26:20.066"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:26:20.067"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:26:20.493"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:26:20.494"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:48.390"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:48.402"}
+{"level":"info","message":"[CorpLoader] ADANIENT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:48.561"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:48.623"}
+{"level":"info","message":"[CorpLoader] ADANIPORTS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:48.784"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:48.862"}
+{"level":"info","message":"[CorpLoader] APOLLOHOSP: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:48.929"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:48.977"}
+{"level":"info","message":"[CorpLoader] ASIANPAINT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:49.079"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:49.129"}
+{"level":"info","message":"[CorpLoader] AXISBANK: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:49.310"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:49.365"}
+{"level":"info","message":"[CorpLoader] BAJAJ-AUTO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:49.530"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:49.594"}
+{"level":"info","message":"[CorpLoader] BAJFINANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:27:49.788"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:49.842"}
+{"level":"info","message":"[CorpLoader] BAJAJFINSV: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:49.984"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.040"}
+{"level":"info","message":"[CorpLoader] BPCL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:50.198"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.271"}
+{"level":"info","message":"[CorpLoader] BHARTIARTL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:50.316"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.375"}
+{"level":"info","message":"[CorpLoader] BRITANNIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:50.487"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.545"}
+{"level":"info","message":"[CorpLoader] CIPLA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:50.622"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.702"}
+{"level":"info","message":"[CorpLoader] COALINDIA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:50.794"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:50.856"}
+{"level":"info","message":"[CorpLoader] DIVISLAB: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:51.051"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:51.112"}
+{"level":"info","message":"[CorpLoader] DRREDDY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:51.251"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:51.314"}
+{"level":"info","message":"[CorpLoader] EICHERMOT: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:51.421"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:51.484"}
+{"level":"info","message":"[CorpLoader] GRASIM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:51.677"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:51.818"}
+{"level":"info","message":"[CorpLoader] HCLTECH: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:51.863"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:51.943"}
+{"level":"info","message":"[CorpLoader] HDFCBANK: 20 rows → 3 split/bonus → 3 saved","timestamp":"2026-12-29 10:27:52.314"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:52.366"}
+{"level":"info","message":"[CorpLoader] HDFCLIFE: 10 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:52.453"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:52.508"}
+{"level":"info","message":"[CorpLoader] HEROMOTOCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:52.563"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:52.638"}
+{"level":"info","message":"[CorpLoader] HINDALCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:52.699"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:52.758"}
+{"level":"info","message":"[CorpLoader] HINDUNILVR: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:52.875"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:52.951"}
+{"level":"info","message":"[CorpLoader] ICICIBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:27:53.153"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:53.222"}
+{"level":"info","message":"[CorpLoader] ITC: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:53.349"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:53.410"}
+{"level":"info","message":"[CorpLoader] INDUSINDBK: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:53.498"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:53.554"}
+{"level":"info","message":"[CorpLoader] INFY: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:53.716"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:53.806"}
+{"level":"info","message":"[CorpLoader] JSWSTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:53.873"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:53.929"}
+{"level":"info","message":"[CorpLoader] KOTAKBANK: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:27:54.139"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:54.202"}
+{"level":"info","message":"[CorpLoader] LTIM: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:54.317"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:54.377"}
+{"level":"info","message":"[CorpLoader] LT: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:54.507"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:54.582"}
+{"level":"info","message":"[CorpLoader] M&M: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:54.719"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:54.772"}
+{"level":"info","message":"[CorpLoader] MARUTI: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:54.868"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:56.613"}
+{"level":"info","message":"[CorpLoader] NESTLEIND: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:27:56.864"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:27:58.689"}
+{"level":"info","message":"[CorpLoader] NTPC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:27:58.795"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:00.782"}
+{"level":"info","message":"[CorpLoader] ONGC: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:00.878"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:02.859"}
+{"level":"info","message":"[CorpLoader] POWERGRID: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:28:03.157"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:04.818"}
+{"level":"info","message":"[CorpLoader] RELIANCE: 20 rows → 2 split/bonus → 2 saved","timestamp":"2026-12-29 10:28:05.081"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:06.876"}
+{"level":"info","message":"[CorpLoader] SBILIFE: 8 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:07.027"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:08.967"}
+{"level":"info","message":"[CorpLoader] SBIN: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:09.125"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:11.068"}
+{"level":"info","message":"[CorpLoader] SUNPHARMA: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:11.217"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:13.027"}
+{"level":"info","message":"[CorpLoader] TCS: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:13.154"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:15.092"}
+{"level":"info","message":"[CorpLoader] TATACONSUM: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:15.193"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:17.130"}
+{"level":"info","message":"[CorpLoader] TATAMOTORS: 0 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:17.704"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:19.169"}
+{"level":"info","message":"[CorpLoader] TATASTEEL: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:19.261"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:21.230"}
+{"level":"info","message":"[CorpLoader] TECHM: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:28:21.406"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:23.299"}
+{"level":"info","message":"[CorpLoader] TITAN: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:28:23.442"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:25.360"}
+{"level":"info","message":"[CorpLoader] ULTRACEMCO: 20 rows → 0 split/bonus → 0 saved","timestamp":"2026-12-29 10:28:25.474"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:27.371"}
+{"level":"info","message":"[CorpLoader] UPL: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:28:27.587"}
+{"level":"warn","message":"[NSE] Cookie refresh failed: Request failed with status code 403","timestamp":"2026-12-29 10:28:29.433"}
+{"level":"info","message":"[CorpLoader] WIPRO: 20 rows → 1 split/bonus → 1 saved","timestamp":"2026-12-29 10:28:29.594"}
+{"level":"info","message":"[Scheduler] Corp-actions sync: 28 action(s) saved across 50 symbols (0 fetch errors)","timestamp":"2026-12-29 10:28:29.594"}
+{"level":"info","message":"[Scheduler] Live signals: 0 generated, 0 errors","timestamp":"2026-12-29 10:31:18.263"}

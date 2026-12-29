@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CandlestickChart, ChartLine, RefreshCw } from 'lucide-react';
-import { marketAPI } from '../services/api';
+import { frames } from '../utils/chartFrames.mjs';
+import useChartHistory from '../hooks/useChartHistory';
 
 const format = n => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tone = n => n >= 0 ? 'var(--green)' : 'var(--red)';
@@ -27,7 +28,7 @@ function Plot({ bars, line }) {
   return <>
     <div className="ohlc">
       {['o','h','l','c'].map(k => <span key={k}>{k.toUpperCase()} <b style={{color:tone(active.c-active.o)}}>{format(active[k])}</b></span>)}
-      <span>Vol <b>{active.v.toLocaleString('en-IN',{notation:'compact'})}</b></span>
+      <span>Vol <b>{active.partial ? '—' : active.v.toLocaleString('en-IN',{notation:'compact'})}</b></span>
       {bars.length >= 9 && <button className="ma-toggle" aria-pressed={showAverage}
         title="9-bar simple moving average" onClick={()=>setAverage(!average)}>
         SMA 9 {showAverage && (mean == null ? '—' : format(mean))}
@@ -35,7 +36,7 @@ function Plot({ bars, line }) {
     </div>
     <div className="plot" tabIndex={0} role="slider" aria-label="Inspect price history"
       aria-valuemin={1} aria-valuemax={bars.length} aria-valuenow={bars.indexOf(active)+1}
-      aria-valuetext={`${active.t} Open ${format(active.o)} High ${format(active.h)} Low ${format(active.l)} Close ${format(active.c)} Volume ${active.v}`}
+      aria-valuetext={`${active.t} Open ${format(active.o)} High ${format(active.h)} Low ${format(active.l)} Close ${format(active.c)} Volume ${active.partial ? 'pending' : active.v}`}
       onBlur={()=>setCursor(null)}
       onKeyDown={event=>{
         const i = bars.indexOf(active);
@@ -95,52 +96,16 @@ export function MarketChart({ name, exchange, bars, children, status }) {
   </section>;
 }
 
-async function loadHistory(symbol) {
-  const response = await marketAPI.getCandles(symbol, { interval: '30minute', days: 20 }).catch(() => null);
-  const unique = new Map((response?.data?.candles || []).map(b => [b.t, b]));
-  if (unique.size) {
-    const bars = [...unique.values()].map(b => ({
-      ...b,
-      label: b.t.slice(5, 10).replace('-', '/') + ' ' + b.t.slice(11, 16),
-      t: b.t.slice(0, 16).replace('T', ' '),
-    }));
-    return { bars, source: 'Upstox · 30 min candles', through: bars.at(-1).t + ' IST' };
-  }
-
-  const { data } = await marketAPI.getStoredPrices(symbol, 130);
-  const bars = (data.data || []).map(row => ({
-    o: +row.open, h: +row.high, l: +row.low, c: +row.close, v: +row.volume || 0,
-    t: String(row.date).slice(0, 10), label: String(row.date).slice(5, 10),
-  })).filter(b => [b.o,b.h,b.l,b.c].every(n => Number.isFinite(n) && n > 0));
-  return { bars, source: 'Stored daily candles', through: bars.at(-1)?.t };
-}
-
 export function WatchChart({ symbol }) {
-  const [count, setCount] = useState(65);
-  const [result, setResult] = useState(null);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    let current = true;
-    loadHistory(symbol)
-      .then(history => { if (current) setResult(history); })
-      .catch(() => { if (current) setResult({ bars: [] }); });
-    return () => { current = false; };
-  }, [symbol, refresh]);
-
-  const bars = result?.bars.slice(-count) || [];
-  let status = 'Loading price history…';
-  if (result) {
-    status = bars.length
-      ? `${result.source} · ${bars.length} bars · Through ${result.through}`
-      : 'No candles available. Check your Upstox connection or select another stock.';
-  }
-
+  const { bars, status, visible, select, retry } = useChartHistory(symbol, '30m');
   return (
     <MarketChart name={symbol} exchange="NSE" bars={bars} status={status}>
-      {[26,65,130].map(n => (
-        <button key={n} aria-pressed={count === n} onClick={() => setCount(n)}>{n} bars</button>
+      {frames.map(f => (
+        <button key={f.label} aria-pressed={visible === f.label}
+          title={f.title || (f.minutes ? `${f.minutes}-minute candles` : 'Daily candles')}
+          onClick={() => select(f)}>{f.label}</button>
       ))}
-      <button aria-label="Refresh chart" onClick={() => { setResult(null); setRefresh(refresh + 1); }}>
+      <button aria-label="Refresh chart" onClick={retry}>
         <RefreshCw size={15}/>
       </button>
     </MarketChart>

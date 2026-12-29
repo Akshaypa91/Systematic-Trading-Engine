@@ -69,7 +69,8 @@ function sessionVwap(bars) {
     const d = String(b.date || b.t || '').slice(0, 10);
     if (d !== day) continue;
     const tp = (_n(b.high) + _n(b.low) + _n(b.close)) / 3;
-    const v  = _n(b.volume) || 1;              // volume-less feeds → equal weight
+    const v = _n(b.volume);
+    if (!(v > 0)) continue;
     if (!Number.isFinite(tp)) continue;
     pv += tp * v; vol += v;
   }
@@ -109,7 +110,7 @@ function generateSignal(bars, opts = {}) {
   const base = { vwap: vwap != null ? +vwap.toFixed(2) : null, atr: a != null ? +a.toFixed(4) : null,
     requiredMoveBps, currentPrice: price };
 
-  if (!(price > 0) || vwap == null || a == null || eFast == null || eSlow == null) {
+  if (!(price > 0) || vwap == null || !(a > 0) || eFast == null || eSlow == null) {
     return { ...base, signal: 'HOLD', confidence: 0, reason: 'Indicators unavailable', stretchAtr: null, targetBps: null, costViable: false };
   }
 
@@ -124,10 +125,16 @@ function generateSignal(bars, opts = {}) {
   const stretchAtr = +((vwap - price) / a).toFixed(2);
   // Reverting to VWAP is the target; express it in bps to compare with costs.
   const targetBps  = +(((vwap - price) / price) * 10000).toFixed(2);
-  const costViable = targetBps >= requiredMoveBps;
+  const costViable = (vwap - price) * 10000 >= price * roundTripBps * minEdgeMultiple;
+  const stretched = (vwap - price) >= P.VWAP_STRETCH_ATR * a;
+  const recovered = price > Number(bars.at(-2).high);
 
   let signal = 'HOLD', reason, confidence = 0;
-  if (stretchAtr >= P.VWAP_STRETCH_ATR && eFast > eSlow && costViable) {
+  if (!(_n(last.volume) > 0)) {
+    reason = 'No volume on the signal bar';
+  } else if (stretched && eFast > eSlow && costViable && opts.confirmRecovery && !recovered) {
+    reason = 'Waiting for a close above the previous high';
+  } else if (stretched && eFast > eSlow && costViable) {
     signal = 'BUY';
     confidence = Math.max(0, Math.min(1, stretchAtr / (P.VWAP_STRETCH_ATR * 2)));
     reason = `${stretchAtr} ATR below VWAP, micro-trend up, target ${targetBps} bps ≥ required ${requiredMoveBps} bps`;
@@ -137,7 +144,7 @@ function generateSignal(bars, opts = {}) {
     reason = 'Price reached VWAP — mean reversion complete';
   } else if (!costViable) {
     reason = `Move too small to pay for itself: target ${targetBps} bps < required ${requiredMoveBps} bps (costs ${roundTripBps} bps × ${minEdgeMultiple})`;
-  } else if (stretchAtr < P.VWAP_STRETCH_ATR) {
+  } else if (!stretched) {
     reason = `Only ${stretchAtr} ATR from VWAP — need ${P.VWAP_STRETCH_ATR}`;
   } else {
     reason = 'Micro-trend not confirmed (EMA fast below slow)';
@@ -163,4 +170,4 @@ function describe() {
   };
 }
 
-module.exports = { generateSignal, describe, breakevenBps, PARAMS: P };
+module.exports = { hhmmOf, generateSignal, describe, breakevenBps, PARAMS: P };

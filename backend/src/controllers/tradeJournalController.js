@@ -15,6 +15,35 @@ function normalizeTags(tags) {
   return [];
 }
 
+function safeLink(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value);
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch { /* invalid URL */ }
+  return null;
+}
+
+function validateEntry(body, creating = false) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Invalid journal entry';
+  if (creating || body.symbol !== undefined) {
+    if (typeof body.symbol !== 'string' || !body.symbol.trim() || body.symbol.trim().toUpperCase().length > 20)
+      return 'Symbol must contain 1 to 20 characters';
+  }
+  if (body.side != null && (typeof body.side !== 'string' || !['BUY','SELL'].includes(body.side.trim().toUpperCase())))
+    return 'Side must be BUY or SELL';
+  for (const field of ['entryReason', 'exitReason', 'notes', 'lessonsLearned', 'screenshotUrl']) {
+    if (body[field] != null && (typeof body[field] !== 'string' || Buffer.byteLength(body[field]) > 65535))
+      return field + ' must be text up to 65535 bytes';
+  }
+  if (body.screenshotUrl && !safeLink(body.screenshotUrl)) return 'Use an HTTP or HTTPS screenshot URL without credentials';
+  const score = body.confidenceScore;
+  if (score != null && score !== '' && !['number', 'string'].includes(typeof score)) return 'Invalid confidence score';
+  if (body.tags != null && typeof body.tags !== 'string' &&
+      !(Array.isArray(body.tags) && body.tags.every(tag => typeof tag === 'string'))) return 'Invalid tags';
+  return null;
+}
+
 function serialize(row) {
   return {
     id: row.id,
@@ -25,7 +54,7 @@ function serialize(row) {
     exitReason: row.exit_reason,
     notes: row.notes,
     confidenceScore: row.confidence_score != null ? Number(row.confidence_score) : null,
-    screenshotUrl: row.screenshot_url,
+    screenshotUrl: safeLink(row.screenshot_url),
     tags: Array.isArray(row.tags) ? row.tags : JSON.parse(row.tags || '[]'),
     lessonsLearned: row.lessons_learned,
     createdAt: row.created_at,
@@ -36,7 +65,9 @@ function serialize(row) {
 async function listJournal(req, res) {
   try {
     const userId = userIdFrom(req);
-    const limit = Math.min(Math.max(parseInt(req.query.limit || '50', 10), 1), 200);
+    const limit = Number(req.query.limit ?? 50);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200)
+      return res.status(400).json({ success: false, error: 'Limit must be an integer from 1 to 200' });
     const params = [userId];
     let sql = `
       SELECT *
@@ -55,8 +86,8 @@ async function listJournal(req, res) {
     const [rows] = await db.query(sql, params);
     res.json({ success: true, count: rows.length, data: rows.map(serialize) });
   } catch (err) {
-    logger.error(`[TradeJournal] list: ${err.message}`);
-    res.status(500).json({ success: false, error: err.message });
+    logger.error(`[TradeJournal] list: ${err.code || err.name}`);
+    res.status(500).json({ success: false, error: 'Journal request failed' });
   }
 }
 
@@ -76,20 +107,25 @@ async function createJournal(req, res) {
       lessonsLearned = null,
     } = req.body || {};
 
-    if (!symbol || !String(symbol).trim()) {
-      return res.status(400).json({ success: false, error: 'symbol is required' });
-    }
-
-    const safeSide = side ? String(side).trim().toUpperCase() : null;
-    if (safeSide && !['BUY', 'SELL'].includes(safeSide)) {
-      return res.status(400).json({ success: false, error: 'side must be BUY or SELL' });
-    }
+    const issue = validateEntry(req.body, true);
+    if (issue) return res.status(400).json({ success: false, error: issue });
+    const safeSide = side?.trim().toUpperCase() ?? null;
 
     const score = confidenceScore === null || confidenceScore === ''
       ? null
       : Number(confidenceScore);
     if (score !== null && (!Number.isFinite(score) || score < 0 || score > 100)) {
       return res.status(400).json({ success: false, error: 'confidenceScore must be between 0 and 100' });
+    }
+
+    if (tradeId != null) {
+      if (!['string','number'].includes(typeof tradeId) || !/^[1-9][0-9]{0,18}$/.test(String(tradeId)))
+        return res.status(400).json({ success: false, error: 'Invalid trade ID' });
+      const [owned] = await db.query(
+        'SELECT t.id FROM sim_trades t JOIN portfolios p ON p.id = t.portfolio_id WHERE t.id = ? AND p.user_id = ? LIMIT 1',
+        [tradeId, userId]
+      );
+      if (!owned.length) return res.status(404).json({ success: false, error: 'Trade not found' });
     }
 
     const [, insertResult] = await db.query(`
@@ -112,11 +148,11 @@ async function createJournal(req, res) {
     ]);
 
     // No RETURNING in MySQL/TiDB — fetch the row we just wrote by its new id.
-    const [rows] = await db.query('SELECT * FROM trade_journal WHERE id = ? LIMIT 1', [insertResult.insertId]);
+    const [rows] = await db.query('SELECT * FROM trade_journal WHERE id = ? AND user_id = ? LIMIT 1', [insertResult.insertId, userId]);
     res.status(201).json({ success: true, data: serialize(rows[0]) });
   } catch (err) {
-    logger.error(`[TradeJournal] create: ${err.message}`);
-    res.status(500).json({ success: false, error: err.message });
+    logger.error(`[TradeJournal] create: ${err.code || err.name}`);
+    res.status(500).json({ success: false, error: 'Journal request failed' });
   }
 }
 
@@ -125,6 +161,8 @@ async function updateJournal(req, res) {
     const userId = userIdFrom(req);
     const id = req.params.id;
     const body = req.body || {};
+    const issue = validateEntry(body);
+    if (issue) return res.status(400).json({ success: false, error: issue });
     const score = body.confidenceScore === undefined || body.confidenceScore === null || body.confidenceScore === ''
       ? null
       : Number(body.confidenceScore);
@@ -168,8 +206,8 @@ async function updateJournal(req, res) {
     if (!rows[0]) return res.status(404).json({ success: false, error: 'Journal entry not found' });
     res.json({ success: true, data: serialize(rows[0]) });
   } catch (err) {
-    logger.error(`[TradeJournal] update: ${err.message}`);
-    res.status(500).json({ success: false, error: err.message });
+    logger.error(`[TradeJournal] update: ${err.code || err.name}`);
+    res.status(500).json({ success: false, error: 'Journal request failed' });
   }
 }
 
@@ -179,8 +217,8 @@ async function deleteJournal(req, res) {
     const [, result] = await db.query('DELETE FROM trade_journal WHERE id = ? AND user_id = ?', [req.params.id, userId]);
     res.json({ success: result.affectedRows > 0 });
   } catch (err) {
-    logger.error(`[TradeJournal] delete: ${err.message}`);
-    res.status(500).json({ success: false, error: err.message });
+    logger.error(`[TradeJournal] delete: ${err.code || err.name}`);
+    res.status(500).json({ success: false, error: 'Journal request failed' });
   }
 }
 
@@ -231,8 +269,8 @@ async function getJournalAnalytics(req, res) {
       },
     });
   } catch (err) {
-    logger.error(`[TradeJournal] analytics: ${err.message}`);
-    res.status(500).json({ success: false, error: err.message });
+    logger.error(`[TradeJournal] analytics: ${err.code || err.name}`);
+    res.status(500).json({ success: false, error: 'Journal request failed' });
   }
 }
 

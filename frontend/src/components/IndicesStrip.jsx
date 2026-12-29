@@ -33,35 +33,20 @@ export default function IndicesStrip() {
   if (!indices.length) return null;
 
   return (
-    <div
-      aria-label="Market indices"
-      style={{
-        display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16,
-      }}
-    >
+    <div className="index-tape" role="group" aria-label="Market indices">
       {indices.map(ix => {
-        const up = (ix.change ?? 0) >= 0;
-        const color = up ? 'var(--green)' : 'var(--red)';
+        const up = ix.change > 0;
         const Arrow = up ? TrendingUp : TrendingDown;
+        const color = ix.change == null || ix.change === 0 ? 'var(--text-muted)' : up ? 'var(--green)' : 'var(--red)';
         return (
-          <div
-            key={ix.name}
-            className="card"
-            style={{
-              display: 'flex', alignItems: 'baseline', gap: 10,
-              padding: '8px 14px', flex: '1 1 200px', minWidth: 0,
-            }}
-          >
-            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-              {ix.name}
-            </span>
-            <span className="mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-              {fmtIdx(ix.ltp)}
-            </span>
-            <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11.5, fontWeight: 600, color, whiteSpace: 'nowrap', marginLeft: 'auto' }}>
-              <Arrow size={11} aria-hidden="true" />
-              {up ? '+' : ''}{fmtIdx(ix.change)}{ix.changePct != null ? ` (${up ? '+' : ''}${ix.changePct}%)` : ''}
-            </span>
+          <div key={ix.name}>
+            <span>{ix.name}</span>
+            <strong>{ix.ltp == null ? '—' : fmtIdx(ix.ltp)}</strong>
+            <small style={{color}}>
+              {!!ix.change && <Arrow size={14} aria-hidden="true"/>}
+              {ix.change == null ? '—' : (up ? '+' : '') + fmtIdx(ix.change)}
+              {ix.changePct != null && ' (' + fmtIdx(ix.changePct) + '%)'}
+            </small>
           </div>
         );
       })}

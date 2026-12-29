@@ -21,7 +21,7 @@ function Highlight({ text, query }) {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function SearchBar({ onSearch, loading }) {
+export default function SearchBar({ onSearch, loading, maxWidth = 520, placeholder = 'Type symbol or company — e.g. icici, bank, hbl...' }) {
   const [value,       setValue]       = useState('');
   const [focused,     setFocused]     = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -136,7 +136,7 @@ export default function SearchBar({ onSearch, loading }) {
   }, [showList, suggestions]);
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative', width: '100%', maxWidth: 520 }}>
+    <div ref={wrapRef} style={{ position: 'relative', width: '100%', maxWidth }}>
       <form onSubmit={submit}>
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10,
@@ -162,16 +162,17 @@ export default function SearchBar({ onSearch, loading }) {
             }}
             onBlur={() => setFocused(false)}
             onKeyDown={handleKeyDown}
-            placeholder="Type symbol or company — e.g. icici, bank, hbl..."
+            placeholder={placeholder}
+            aria-label="Search by symbol or company"
             spellCheck={false} autoComplete="off"
             style={{
-              flex: 1, background: 'none', border: 'none', outline: 'none',
+              flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none',
               fontSize: 13, fontFamily: 'var(--font-mono)',
               color: 'var(--text-primary)', letterSpacing: '0.04em',
             }}
           />
           {value && (
-            <button type="button"
+            <button type="button" aria-label="Clear search"
               onClick={() => { setValue(''); setSuggestions([]); setShowDrop(false); inputRef.current?.focus(); }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 2 }}>
               <X size={13} style={{ color: 'var(--text-muted)' }} />

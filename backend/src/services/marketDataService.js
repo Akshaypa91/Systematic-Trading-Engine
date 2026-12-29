@@ -61,7 +61,7 @@ async function _fetchUpstoxSnapshot(base) {
 // GET /v2/historical-candle/{key}/{interval}/{to}/{from}  (+ intraday for today).
 // interval ∈ 1minute | 30minute | day | week | month. Returns newest-first
 // [ts,o,h,l,c,vol,oi]; we normalise to ascending { t,o,h,l,c,v }.
-async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
+async function getCandles(symbol, { interval = 'day', days = 120, includeToday = false, allHistory = false, chart = false } = {}) {
   const base  = symbolMap.toBase(symbol);
   const key   = symbols.toUpstox(base);
   const token = _getUpstoxAuth()?.getAccessToken?.();
@@ -70,27 +70,44 @@ async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
 
   const fmt = (d) => d.toISOString().slice(0, 10);
   const to   = new Date();
-  const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const from = allHistory && interval === 'month' ? new Date(0) : new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const headers = { Authorization: `Bearer ${token}`, 'Api-Version': '2.0', Accept: 'application/json' };
-  const rows = [];
-
-  try {
-    const url = `https://api.upstox.com/v2/historical-candle/${encodeURIComponent(key)}/${interval}/${fmt(to)}/${fmt(from)}`;
-    const res = await axios.get(url, { headers, timeout: TIMEOUT_MS });
-    for (const c of (res.data?.data?.candles || [])) rows.push(c);
-  } catch (e) {
-    logger.debug(`[MarketData] candles ${base}: ${e.message}`);
+  // Chart requests prefer v3. Keep the existing data path for strategy runs.
+  const units = { day: 'days/1', week: 'weeks/1', month: 'months/1', '1minute': 'minutes/1', '30minute': 'minutes/30' };
+  const instrument = encodeURIComponent(key);
+  let error;
+  async function fetchRows(intraday) {
+    const path = intraday ? 'intraday/' : '';
+    const dates = intraday ? '' : `/${fmt(to)}/${fmt(from)}`;
+    const legacy = `https://api.upstox.com/v2/historical-candle/${path}${instrument}/${interval}${dates}`;
+    const urls = chart && units[interval]
+      ? [`https://api.upstox.com/v3/historical-candle/${path}${instrument}/${units[interval]}${dates}`, legacy]
+      : [legacy];
+    for (const url of urls) {
+      try {
+        const res = await axios.get(url, { headers, timeout: TIMEOUT_MS });
+        const rows = res.data?.data?.candles;
+        if (Array.isArray(rows) && rows.length) return rows;
+      } catch (e) {
+        const status = e.response?.status;
+        logger.debug(`[MarketData] candles ${base} ${interval}: ${status || e.code || 'request failed'}`);
+        if (status === 401 || status === 403 || status === 429) {
+          error = status === 429 ? 'Upstox rate limit reached. Retry shortly.'
+            : status === 401 ? 'Upstox rejected the session. Reconnect and retry.'
+            : 'Upstox denied access to candle history.';
+          break;
+        }
+        error ||= 'Upstox history request failed. Retry shortly.';
+      }
+    }
+    return [];
   }
-  // Append today's intraday (1-minute) so the chart includes the live session.
-  if (interval === 'day' || interval === '30minute') {
-    try {
-      const iurl = `https://api.upstox.com/v2/historical-candle/intraday/${encodeURIComponent(key)}/30minute`;
-      const ires = await axios.get(iurl, { headers, timeout: TIMEOUT_MS });
-      for (const c of (ires.data?.data?.candles || [])) rows.push(c);
-    } catch (_) {}
-  }
+  const today = interval === '30minute' || (includeToday && interval === '1minute');
+  const [history, latest] = await Promise.all([fetchRows(false), today ? fetchRows(true) : []]);
+  const rows = [...history, ...latest];
 
-  const candles = rows
+  const candles = [...new Map(rows.map(row => [Date.parse(row[0]), row])).values()]
+    .filter(row => Number.isFinite(Date.parse(row[0])))
     .map(c => ({ t: c[0], o: +c[1], h: +c[2], l: +c[3], c: +c[4], v: +c[5] }))
     .filter(c => isFinite(c.c))
     .sort((a, b) => new Date(a.t) - new Date(b.t));
@@ -105,7 +122,8 @@ async function getCandles(symbol, { interval = 'day', days = 120 } = {}) {
     out = r.candles; adjusted = r.adjusted;
   } catch (e) { logger.debug(`[MarketData] corp-action adjust ${base}: ${e.message}`); }
 
-  return { symbol: base, interval, candles: out, adjusted, source: out.length ? 'UPSTOX' : 'NONE' };
+  return { symbol: base, interval, candles: out, adjusted, source: out.length ? 'UPSTOX' : 'NONE',
+    ...(chart && !out.length && error ? { error } : {}) };
 }
 
 const TWELVEDATA_KEY = process.env.TWELVEDATA_API_KEY || '';

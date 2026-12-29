@@ -4,6 +4,7 @@
 // in utils/swingStrategy.js (same logic as the TradingView script). Frontend
 // only — no backend changes.
 import { useState, useCallback, useRef, useEffect } from 'react';
+import './SwingStrategy.css';
 import AppShell from '../components/AppShell';
 import PriceChart from '../components/PriceChart';
 import SearchBar from '../components/SearchBar';
@@ -13,8 +14,8 @@ import SwingPerformance from '../components/SwingPerformance';
 import { marketAPI, swingAPI } from '../services/api';
 import { evaluateSwing } from '../utils/swingStrategy';
 import {
-  Rocket, CheckCircle2, XCircle, RefreshCw, Target,
-  ShieldAlert, TrendingUp, Clock3, BadgeCheck, Radar, Square,
+  Calculator, CheckCircle2, XCircle, RefreshCw, Target,
+  ShieldAlert, TrendingUp, Clock3, ListChecks, Radar, Square,
 } from 'lucide-react';
 import { Card, CardHeader, Chip, Field, Input, Button, PageHeader, Badge } from '../components/ui';
 
@@ -40,7 +41,7 @@ const money = (v, d = 2) => {
 };
 
 const VERDICT = {
-  BREAKOUT: { label: 'FRESH 52WK BREAKOUT', color: 'var(--green)', sub: 'All conditions met — setup is live' },
+  BREAKOUT: { label: 'FRESH 52WK BREAKOUT', color: 'var(--green)', sub: 'All rules passed on this candle' },
   WATCHING: { label: 'WATCHING',            color: 'var(--amber)', sub: 'Trend intact — waiting for a fresh breakout' },
   NO_SETUP: { label: 'NO SETUP',            color: 'var(--red)',   sub: 'Core trend conditions not met' },
 };
@@ -103,7 +104,13 @@ export default function SwingStrategy() {
   const [symbol, setSymbol] = useState('');
   const [capital, setCapital] = useState(200000);
   const [riskPct, setRiskPct] = useState(1.0);
-  const [report, setReport] = useState(null);
+  const [series, setSeries] = useState(null);
+  const requestId = useRef(0);
+  const capitalOk = Number.isFinite(capital) && capital >= 10000;
+  const riskOk = riskPct >= 0.25 && riskPct <= 5;
+  const validSizing = capitalOk && riskOk;
+  const controls = useRef(null);
+  const report = series && validSizing ? evaluateSwing(series, { capital, riskPct }) : null;
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -130,14 +137,14 @@ export default function SwingStrategy() {
   const pollScan = useCallback(async ({ announce = true } = {}) => {
     let misses = 0;
     for (;;) {
-      if (cancelRef.current) { setScan(s => s && { ...s, running: false }); return; }
+      if (cancelRef.current) { setScan(s => s && { ...s, running: false, stopped: true }); return; }
       let st;
       try {
         st = (await swingAPI.state()).data;
         misses = 0;
       } catch {
         misses += 1;
-        if (misses >= 8) { setToast({ msg: 'Lost contact with the backend — it may be restarting. Re-scan in a minute.', type: 'error' }); return; }
+        if (misses >= 8) { setScan(null); setToast({ msg: 'Lost contact with the backend — it may be restarting. Re-scan in a minute.', type: 'error' }); return; }
         await sleep(4000);
         continue;
       }
@@ -146,9 +153,9 @@ export default function SwingStrategy() {
         setScan({ running: true, done: st.done, total: st.total || 1, hits, at: null, server: true });
         await sleep(2500);
       } else {
-        setScan({ running: false, done: st.total, total: st.total || 1, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe });
-        if (announce) {
-          setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No fresh breakouts — all rules strict, no signal today', type: hits.length ? 'success' : 'info' });
+        setScan({ running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe });
+        if (announce && !st.error && !st.errors) {
+          setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No matches in this scan', type: hits.length ? 'success' : 'info' });
         }
         loadHistory(); // scan results are persisted server-side
         return;
@@ -188,7 +195,7 @@ export default function SwingStrategy() {
         pollScan({ announce: false });
       } else if (st?.finishedAt) {
         setScan({
-          running: false, done: st.total, total: st.total || 1,
+          running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error,
           hits: st.hits || [], at: new Date(st.finishedAt), server: true, universe: st.universe,
         });
       }
@@ -200,17 +207,19 @@ export default function SwingStrategy() {
     cancelRef.current = false;
     setScan({ running: true, done: 0, total: UNIVERSE.length, hits: [], at: null });
     const hits = [];
+    let done = 0, errors = 0;
     for (const sym of UNIVERSE) {
       if (cancelRef.current) break;
       try {
         const r = await marketAPI.getCandles(sym, { interval: 'day', days: 420 });
+        if (!r.data?.candles?.length) errors++;
         const rep = evaluateSwing(r.data?.candles || [], { capital, riskPct });
         // STRICT: only report when every rule passes — no partial tiers.
         if (rep.ok && rep.verdict === 'BREAKOUT') {
           hits.push({
             symbol: sym,
             verdict: 'BREAKOUT',
-            signalDate: new Date().toISOString().slice(0, 10),
+            signalDate: String(r.data.candles.at(-1).t).slice(0, 10),
             close: rep.close,
             entry: rep.levels.entry,
             sl: rep.levels.sl,
@@ -220,13 +229,15 @@ export default function SwingStrategy() {
             rr1: rep.levels.rr1,
           });
         }
-      } catch { /* symbol failed — skip, keep scanning */ }
+      } catch { errors++; }
+      done++;
       setScan(s => s && ({ ...s, done: s.done + 1, hits: [...hits] }));
       await new Promise(res => setTimeout(res, 120)); // be gentle on the API
     }
     hits.sort((a, b) => b.rr1 - a.rr1);
-    setScan({ running: false, done: UNIVERSE.length, total: UNIVERSE.length, hits, at: new Date() });
-    setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No fresh breakouts — all rules strict, no signal today', type: hits.length ? 'success' : 'info' });
+    setScan({ running: false, done, errors, stopped: cancelRef.current, total: UNIVERSE.length, hits, at: new Date() });
+    if (cancelRef.current || errors) return;
+    setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No matches in this scan', type: hits.length ? 'success' : 'info' });
   }, [capital, riskPct]);
 
   // Dispatcher: server scan first, in-browser sweep as fallback.
@@ -243,116 +254,172 @@ export default function SwingStrategy() {
     }
   }, [runServerScan, runClientScan]);
 
-  const analyze = useCallback(async (symRaw, cap = capital, risk = riskPct) => {
+  const analyze = useCallback(async (symRaw) => {
     const sym = String(symRaw || '').toUpperCase().trim();
     if (!sym || sym.includes(' ')) { setToast({ msg: 'Enter a valid NSE symbol', type: 'error' }); return; }
-    setLoading(true); setReport(null); setSymbol(sym);
+    const id = ++requestId.current;
+    setLoading(true); setSeries(null); setSymbol(sym);
     try {
       const r = await marketAPI.getCandles(sym, { interval: 'day', days: 420 });
+      if (requestId.current !== id) return;
       const candles = r.data?.candles || [];
-      const rep = evaluateSwing(candles, { capital: cap, riskPct: risk });
+      const rep = evaluateSwing(candles, { capital, riskPct });
       if (!rep.ok) {
         setToast({ msg: rep.reason, type: 'error' });
       } else {
-        setReport(rep);
+        setSeries(candles);
         const v = VERDICT[rep.verdict];
         setToast({ msg: `${sym}: ${v.label}`, type: rep.verdict === 'BREAKOUT' ? 'success' : 'info' });
       }
     } catch (e) {
+      if (requestId.current !== id) return;
       setToast({ msg: e.response?.data?.error || 'Could not load candles — connect Upstox for chart data', type: 'error' });
-    } finally { setLoading(false); }
+    } finally { if (requestId.current === id) setLoading(false); }
   }, [capital, riskPct]);
+
+  function inspectSignal(ticker) {
+    controls.current?.scrollIntoView({ block: 'start' });
+    analyze(ticker);
+  }
 
   const v = report ? VERDICT[report.verdict] : null;
   const L = report?.levels;
 
   return (
     <AppShell>
-      <main className="page-content" style={{ maxWidth: 1280 }}>
+      <main className="page-content swing-desk" style={{ maxWidth: 1280 }}>
         <PageHeader
           title="Swing Setup"
-          subtitle="Fresh 52-week breakout system · NSE daily timeframe"
-          action={
-            <span className="ws-pill" style={{
-              background: 'color-mix(in srgb, var(--purple) 10%, transparent)',
-              borderColor: 'color-mix(in srgb, var(--purple) 32%, transparent)',
-              color: 'var(--purple)', fontWeight: 700, gap: 6,
-            }}>
-              <BadgeCheck size={12} /> ADP Way · by Akshay Pagare
-            </span>
-          }
+          subtitle="52-week breakout · NSE equities · Daily candles"
+          style={{ marginBottom: 16, alignItems: 'center' }}
+          action={<span className="swing-credit">ADP Way · Akshay Pagare</span>}
         />
 
-        {/* Strategy pitch strip */}
-        <Card className="dash-section" style={{ borderColor: 'color-mix(in srgb, var(--purple) 18%, var(--border))' }}>
-          <div className="ui-hstack ui-wrap" style={{ gap: 16 }}>
-            <div style={{
-              width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-              background: 'color-mix(in srgb, var(--purple) 12%, transparent)',
-              border: '1px solid color-mix(in srgb, var(--purple) 26%, transparent)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Rocket size={19} style={{ color: 'var(--purple)' }} />
-            </div>
-            <div className="ui-grow" style={{ minWidth: 240 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)' }}>
-                Fresh 52wk Breakout <span style={{ color: 'var(--purple)' }}>· ADP Way</span>
-              </div>
-              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.6 }}>
-                Buy strength the day it proves itself: NIFTY-500 stocks in a rising 50/200-DMA uptrend,
-                closing above their 52-week high for the first time on ≥2× volume. Risk 1% per trade,
-                book half at 1.5×ATR, half at 3×ATR, trail the rest — out in 15 sessions if it stalls.
-              </p>
-            </div>
-            <div className="ui-hstack" style={{ gap: 8, flexWrap: 'wrap' }}>
-              {['Trend-following', 'Volume-confirmed', '1% risk', 'R:R ≥ 1.5'].map(t => (
-                <span key={t} className="mono" style={{
-                  fontSize: 10, padding: '3px 9px', borderRadius: 99,
-                  background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-secondary)',
-                }}>{t}</span>
+        <div className="swing-tools dash-section" ref={controls}>
+          <Card padding={16}>
+            <h2><Radar size={17} /> Check a symbol</h2>
+            <SearchBar onSearch={analyze} loading={loading} maxWidth="100%" placeholder="Symbol or company" />
+            <div className="swing-shortcuts">
+              {QUICK.map(s => (
+                <Chip key={s} active={symbol === s} onClick={() => analyze(s)}>{s}</Chip>
               ))}
             </div>
-          </div>
-        </Card>
+          </Card>
+          <Card padding={16}>
+            <h2><Calculator size={17} /> Position sizing</h2>
+            <div className="swing-fields">
+              <Field label="Capital (₹)">
+                <Input type="number" min="10000" value={capital} aria-invalid={!capitalOk}
+                  onChange={e => setCapital(e.target.value === '' ? '' : +e.target.value)} />
+              </Field>
+              <Field label="Risk per trade (%)">
+                <Input type="number" step="0.25" min="0.25" max="5" value={riskPct} aria-invalid={!riskOk}
+                  onChange={e => setRiskPct(e.target.value === '' ? '' : +e.target.value)} />
+              </Field>
+            </div>
+            <div className="swing-budget" role="status">
+              {validSizing ? <>Risk budget <strong>{money(capital * (riskPct / 100))}</strong></>
+                : <span>Enter at least ₹10,000 and risk between 0.25% and 5%.</span>}
+            </div>
+          </Card>
+        </div>
+        <details className="swing-rules">
+          <summary><ListChecks size={16} /> Breakout rules and targets</summary>
+          <p>The latest close must reach the prior high over up to 252 sessions after a close below it.
+            The 50-day and 200-day averages must be rising, with the close above both and the 50-day average above the 200-day average.</p>
+          <p>Other checks include price above ₹50, volume above twice its 50-day average, a gain above 0.5%, turnover above ₹2 crore and ATR between 1.5% and 5% of price.
+            Targets sit 1.5 and 3 ATR above entry. The stop distance determines the reward-to-risk ratio.</p>
+        </details>
 
-        {/* Scanner controls */}
-        <Card className="dash-section">
-          <CardHeader title="Check a symbol" sub="Search any NSE stock — evaluates on selection · needs ~1 year of history" />
-          {/* Real autocomplete (same search as the Trade page: full NSE master,
-              debounced, keyboard navigation). Selecting a suggestion runs the
-              evaluation directly. */}
-          <SearchBar onSearch={analyze} loading={loading} />
-          <div className="ui-hstack ui-wrap" style={{ gap: 12, marginTop: 12, alignItems: 'flex-end' }}>
-            <Field label="Capital (₹)" style={{ flex: '1 1 140px', maxWidth: 240 }}>
-              <Input type="number" min="10000" value={capital} onChange={e => setCapital(+e.target.value)} />
-            </Field>
-            <Field label="Risk %" style={{ flex: '0 1 110px' }}>
-              <Input type="number" step="0.25" min="0.25" max="5" value={riskPct} onChange={e => setRiskPct(+e.target.value)} />
-            </Field>
-            <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', paddingBottom: 10 }}>
-              Position sizing uses these on the next evaluation
-            </span>
-          </div>
-          <div className="ui-hstack ui-wrap" style={{ gap: 6, marginTop: 12 }}>
-            <span className="section-label" style={{ alignSelf: 'center' }}>Quick:</span>
-            {QUICK.map(s => (
-              <Chip key={s} active={symbol === s} onClick={() => analyze(s)}>{s}</Chip>
-            ))}
-          </div>
-        </Card>
+        {/* Results */}
+        {report && (
+          <section aria-label="Symbol analysis">
+            <div className="swing-summary">
+              <strong>{symbol} · {report.checks.filter(c => c.pass).length} of {report.checks.length} rules passed</strong>
+              <Button size="sm" onClick={() => { setSeries(null); setSymbol(''); }}>Close analysis</Button>
+            </div>
+            <div className="swing-result-grid dash-section">
+              {/* Checklist */}
+              <Card className="fade-up">
+                <CardHeader
+                  style={{ flexWrap: 'wrap', rowGap: 8 }}
+                  title={`${symbol} — condition checklist`}
+                  sub={`${fmtDate(series.at(-1).t)} · Close ${money(report.close)} · ATR(14) ${money(report.atr)} (${(report.atrPct * 100).toFixed(2)}%)`}
+                  action={
+                    <span className="mono" style={{
+                      fontSize: 11, fontWeight: 700, padding: '5px 12px', borderRadius: 8,
+                      background: `color-mix(in srgb, ${v.color} 10%, transparent)`,
+                      border: `1px solid color-mix(in srgb, ${v.color} 32%, transparent)`,
+                      color: v.color, whiteSpace: 'nowrap',
+                    }}>{v.label}</span>
+                  }
+                />
+                <p className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginBottom: 12 }}>{v.sub}</p>
+                <div className="ui-vstack" style={{ gap: 6 }}>
+                  {report.checks.map(c => (
+                    <div key={c.key} className="mini-tile" style={{ gap: 10, flexWrap: 'wrap', rowGap: 4 }}>
+                      <span className="ui-hstack" style={{ gap: 9, minWidth: 0 }}>
+                        {c.pass
+                          ? <CheckCircle2 aria-label="Passed" role="img" size={14} style={{ color: 'var(--green)', flexShrink: 0 }} />
+                          : <XCircle aria-label="Failed" role="img" size={14} style={{ color: 'var(--red)', flexShrink: 0 }} />}
+                        <span style={{ fontSize: 12.5, color: c.pass ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{c.label}</span>
+                      </span>
+                      <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', textAlign: 'right', marginLeft: 'auto', minWidth: 0, overflowWrap: 'anywhere' }}>{c.detail}</span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              {/* Trade plan */}
+              <Card className="fade-up stagger-1">
+                <CardHeader title={report.verdict === 'BREAKOUT' ? 'Trade plan' : 'Hypothetical levels'} sub={`${money(L.risk)} at stop · ${money(L.budget)} budget`} action={<Target size={13} style={{ color: 'var(--text-muted)' }} />} />
+                <LevelRow label="Entry"            value={money(L.entry)} color="var(--cyan)" />
+                <LevelRow label="Stop loss"        value={money(L.sl)} sub={`−${L.slPct.toFixed(1)}%`} color="var(--red)" />
+                <LevelRow label="T1 · sell 50%"    value={money(L.t1)} sub={`R:R ${L.rr1.toFixed(2)}:1`} color="var(--green)" />
+                <LevelRow label="T2 · sell 50%"    value={money(L.t2)} sub={`R:R ${L.rr2.toFixed(2)}:1`} color="var(--green)" />
+                <LevelRow label="Quantity"         value={`${L.qty} shares`} sub={`${L.qtyHalf} + ${L.qty - L.qtyHalf}`} color="var(--purple)" />
+                <LevelRow
+                  label="SL width"
+                  value={`${L.slPct.toFixed(1)}% ${L.slPct <= 8 ? 'Good' : L.slPct <= 12 ? 'OK' : 'Wide — skip'}`}
+                  color={L.slPct <= 8 ? 'var(--green)' : L.slPct <= 12 ? 'var(--amber)' : 'var(--red)'}
+                />
+                <div className="ui-vstack" style={{ gap: 8, marginTop: 14 }}>
+                  <div className="ui-hstack" style={{ gap: 8 }}>
+                    <TrendingUp size={12} style={{ color: report.exits.trailExit ? 'var(--red)' : 'var(--text-muted)', flexShrink: 0 }} />
+                    <span className="mono" style={{ fontSize: 10.5, color: report.exits.trailExit ? 'var(--red)' : 'var(--text-muted)' }}>
+                      Trail exit: 2 closes below 10-EMA ({money(report.exits.ema10)}){report.exits.trailExit ? ' — TRIGGERED' : ''}
+                    </span>
+                  </div>
+                  <div className="ui-hstack" style={{ gap: 8 }}>
+                    <Clock3 size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                    <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Time stop: exit after 15 sessions without progress</span>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Chart with the levels in context */}
+            <div className="dash-section">
+              <PriceChart symbol={symbol} height={340} />
+            </div>
+          </section>
+        )}
 
         {/* ── Universe scan: today's signals ── */}
         <Card className="dash-section">
           <CardHeader
-            title="Today's swing signals"
-            sub="All NSE-listed equities · strict — a stock appears only when every rule passes"
+            style={{ flexWrap: 'wrap', marginBottom: scan ? 14 : 0 }}
+            title="Market scan"
+            sub={scan && !scan.running
+              ? `${scan.done} of ${scan.total} processed · ${scan.hits.length} matches · select a symbol to check its latest candle`
+              : scan?.running ? 'Checking daily candles' : 'Find fresh breakouts across NSE equities. Requires Upstox and may take a few minutes.'}
             action={
               scan?.running ? (
                 <Button variant="red" size="sm" icon={Square} onClick={() => { cancelRef.current = true; }}>
-                  Stop
+                  {scan.server ? 'Stop watching' : 'Stop scan'}
                 </Button>
               ) : (
-                <Button variant="primary" size="sm" icon={Radar} onClick={runScan}>
+                <Button variant="primary" icon={Radar} onClick={runScan}>
                   {scan ? 'Re-scan' : 'Scan for signals'}
                 </Button>
               )
@@ -370,23 +437,18 @@ export default function SwingStrategy() {
                 </span>
               </div>
               <div className="meter">
-                <span style={{ width: `${(scan.done / scan.total) * 100}%`, background: 'var(--cyan)' }} />
+                <span style={{ width: `${(scan.done / (scan.total || 1)) * 100}%`, background: 'var(--cyan)' }} />
               </div>
             </div>
           )}
 
-          {!scan && (
-            <p className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Scans every NSE-listed equity through the full rule set and lists only fresh
-              52-week breakouts. Requires a connected Upstox session. Full-market scan takes a few minutes.
-            </p>
-          )}
-
-          {scan && !scan.running && scan.hits.length === 0 && (
-            <p className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              No stock passed all rules today. Fresh 52-week breakouts on 2× volume are rare —
-              that selectivity is the strategy. Re-scan after the next market close.
-            </p>
+          {scan && !scan.running && (
+            <div className="research-hint" role="status">
+              {scan.error ? 'Scan failed. Results may be incomplete.'
+                : scan.stopped ? 'Stopped watching. Results are partial.'
+                : scan.errors ? `Partial results · ${scan.errors} histories unavailable`
+                : !scan.hits.length ? 'No matches in this scan.' : null}
+            </div>
           )}
 
           {scan?.hits.length > 0 && (
@@ -397,12 +459,12 @@ export default function SwingStrategy() {
                   symbol={h.symbol}
                   date={h.signalDate}
                   entry={h.entry} sl={h.sl} slPct={h.slPct} t1={h.t1} t2={h.t2} rr1={h.rr1}
-                  onClick={() => analyze(h.symbol)}
+                  onClick={() => inspectSignal(h.symbol)}
                 />
               ))}
               {scan.at && (
                 <span className="mono" style={{ fontSize: 9.5, color: 'var(--text-dim)', textAlign: 'right', marginTop: 4 }}>
-                  Scanned {scan.universe || scan.total} stocks · {scan.at.toLocaleTimeString('en-IN', { hour12: false })} · tap a row for the full trade plan
+                  Scan updated {scan.at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })} IST
                 </span>
               )}
             </div>
@@ -439,83 +501,13 @@ export default function SwingStrategy() {
                       symbol={s.symbol}
                       date={date}
                       entry={s.entry} sl={s.sl} slPct={s.sl_pct} t1={s.t1} t2={s.t2} rr1={s.rr1}
-                      onClick={() => analyze(s.symbol)}
+                      onClick={() => inspectSignal(s.symbol)}
                     />
                   ))}
                 </div>
               ))}
             </div>
           </Card>
-        )}
-
-        {/* Results */}
-        {report && (
-          <>
-            <div className="swing-result-grid dash-section">
-              {/* Checklist */}
-              <Card className="fade-up">
-                <CardHeader
-                  style={{ flexWrap: 'wrap', rowGap: 8 }}
-                  title={`${symbol} — condition checklist`}
-                  sub={`Close ${money(report.close)} · ATR(14) ${money(report.atr)} (${(report.atrPct * 100).toFixed(2)}%)`}
-                  action={
-                    <span className="mono" style={{
-                      fontSize: 11, fontWeight: 700, padding: '5px 12px', borderRadius: 8,
-                      background: `color-mix(in srgb, ${v.color} 10%, transparent)`,
-                      border: `1px solid color-mix(in srgb, ${v.color} 32%, transparent)`,
-                      color: v.color, whiteSpace: 'nowrap',
-                    }}>{v.label}</span>
-                  }
-                />
-                <p className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginBottom: 12 }}>{v.sub}</p>
-                <div className="ui-vstack" style={{ gap: 6 }}>
-                  {report.checks.map(c => (
-                    <div key={c.key} className="mini-tile" style={{ gap: 10, flexWrap: 'wrap', rowGap: 4 }}>
-                      <span className="ui-hstack" style={{ gap: 9, minWidth: 0 }}>
-                        {c.pass
-                          ? <CheckCircle2 size={14} style={{ color: 'var(--green)', flexShrink: 0 }} />
-                          : <XCircle size={14} style={{ color: 'var(--red)', flexShrink: 0 }} />}
-                        <span style={{ fontSize: 12.5, color: c.pass ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{c.label}</span>
-                      </span>
-                      <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', textAlign: 'right', marginLeft: 'auto', minWidth: 0, overflowWrap: 'anywhere' }}>{c.detail}</span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-
-              {/* Trade plan */}
-              <Card className="fade-up stagger-1">
-                <CardHeader title="Trade plan" sub={`₹${Number(L.risk).toLocaleString('en-IN')} at risk (${riskPct}%)`} action={<Target size={13} style={{ color: 'var(--text-muted)' }} />} />
-                <LevelRow label="Entry"            value={money(L.entry)} color="var(--cyan)" />
-                <LevelRow label="Stop loss"        value={money(L.sl)} sub={`−${L.slPct.toFixed(1)}%`} color="var(--red)" />
-                <LevelRow label="T1 · sell 50%"    value={money(L.t1)} sub={`R:R ${L.rr1.toFixed(2)}:1`} color="var(--green)" />
-                <LevelRow label="T2 · sell 50%"    value={money(L.t2)} sub={`R:R ${L.rr2.toFixed(2)}:1`} color="var(--green)" />
-                <LevelRow label="Quantity"         value={`${L.qty} shares`} sub={`${L.qtyHalf} + ${L.qty - L.qtyHalf}`} color="var(--purple)" />
-                <LevelRow
-                  label="SL width"
-                  value={`${L.slPct.toFixed(1)}% ${L.slPct <= 8 ? 'Good' : L.slPct <= 12 ? 'OK' : 'Wide — skip'}`}
-                  color={L.slPct <= 8 ? 'var(--green)' : L.slPct <= 12 ? 'var(--amber)' : 'var(--red)'}
-                />
-                <div className="ui-vstack" style={{ gap: 8, marginTop: 14 }}>
-                  <div className="ui-hstack" style={{ gap: 8 }}>
-                    <TrendingUp size={12} style={{ color: report.exits.trailExit ? 'var(--red)' : 'var(--text-muted)', flexShrink: 0 }} />
-                    <span className="mono" style={{ fontSize: 10.5, color: report.exits.trailExit ? 'var(--red)' : 'var(--text-muted)' }}>
-                      Trail exit: 2 closes below 10-EMA ({money(report.exits.ema10)}){report.exits.trailExit ? ' — TRIGGERED' : ''}
-                    </span>
-                  </div>
-                  <div className="ui-hstack" style={{ gap: 8 }}>
-                    <Clock3 size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                    <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Time stop: exit after 15 sessions without progress</span>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            {/* Chart with the levels in context */}
-            <div className="dash-section">
-              <PriceChart symbol={symbol} height={340} />
-            </div>
-          </>
         )}
 
         {/* Disclaimer */}

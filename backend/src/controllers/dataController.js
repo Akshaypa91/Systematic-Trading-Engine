@@ -338,7 +338,10 @@ async function getSpreads(req, res) {
     const C = require('../config/constants');
     const list = String(req.query.symbols || '').split(',').map(s => s.trim()).filter(Boolean);
     const syms = list.length ? list.slice(0, 25) : (C.NIFTY50_SYMBOLS || []).slice(0, 10);
-    const qty  = Math.max(1, parseInt(req.query.qty || '100', 10));
+    const qty = Number(req.query.qty ?? 100);
+    if (!Number.isSafeInteger(qty) || qty < 1 || Array.isArray(req.query.qty)) {
+      return res.status(400).json({ success: false, error: 'Quantity must be a positive whole number' });
+    }
     const out  = await spread.fetchSpreads(syms, qty);
     const capturable = out.results.filter(r => r.capturable).length;
     return res.json({
@@ -346,9 +349,8 @@ async function getSpreads(req, res) {
       summary: {
         pairs: out.results.length,
         capturableAfterCosts: capturable,
-        note: capturable === 0
-          ? 'No spread exceeds transaction costs — the standard retail outcome.'
-          : 'Some spreads exceed costs on paper, but a ~1–2s retail round trip will usually miss them.',
+        costModel: C.TRANSACTION_COSTS.USE_SIMPLIFIED ? 'Brokerage only' : 'Configured transaction fees',
+        note: 'Last trades may be stale or recorded at different times. Gaps are indicative only.',
       },
     });
   } catch (err) {
@@ -402,8 +404,18 @@ async function getMarketStatus(req, res) {
 async function getCandles(req, res) {
   try {
     const interval = ['1minute', '30minute', 'day', 'week', 'month'].includes(req.query.interval) ? req.query.interval : 'day';
-    const days = Math.min(parseInt(req.query.days, 10) || 120, 400);
-    const out = await marketDataService.getCandles(req.params.symbol, { interval, days });
+    const allHistory = interval === 'month' && req.query.range === 'all';
+    const days = Math.min(parseInt(req.query.days, 10) || 120, interval === 'week' ? 730 : 400);
+    const out = await marketDataService.getCandles(req.params.symbol, {
+      interval, days, allHistory, chart: req.query.chart === 'true', includeToday: req.query.includeToday === 'true',
+    });
+    if (allHistory && !out.candles?.length) {
+      const rows = await dataStore.getDailyPrices(req.params.symbol.toUpperCase());
+      if (rows.length) return res.json({
+        success: true, source: 'STORED', interval: 'day',
+        candles: rows.map(r => ({ t: r.date, o: r.open, h: r.high, l: r.low, c: r.close, v: r.volume })),
+      });
+    }
     return res.json({ success: true, ...out });
   } catch (err) {
     return res.status(200).json({ success: false, candles: [], error: err.message });

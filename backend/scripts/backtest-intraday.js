@@ -111,7 +111,6 @@ const { runSymbol, buyHoldIntraday } = engine;
   console.log(`   ${result.verdict}`);
   if (T.trades > 0) {
     console.log(`   Gross ₹${num(T.gross)} → costs ₹${num(T.cost)}${T.costDragPct != null ? ` (${num(T.costDragPct, 1)}% of gross)` : ''} → NET ₹${num(T.net)}`);
-    if (T.net > 0) console.log(`   After 20% STCG ≈ ₹${num(T.netAfterTax)}.`);
   }
 
   console.log('\n── Benchmark: intraday buy & hold (open→close each session) ──');
