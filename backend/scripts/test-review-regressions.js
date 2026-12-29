@@ -60,7 +60,7 @@ async function main() {
   assert.throws(() => analyseSpread(100,105,10), /unavailable/);
 
   const engine = require('../src/engine/intradayBacktester');
-  const bars = Array.from({length:40},(_,i)=>({date:'2026-01-05T09:'+String(i+10),close:100+i,low:100+i,high:100+i}));
+  const bars = Array.from({length:40},(_,i)=>({date:'2026-01-05T09:'+String(i+10),open:100+i,volume:100,close:100+i,low:100+i,high:100+i}));
   const strategy = require('../src/strategies/intradayScalper');
   strategy.generateSignal = () => ({signal:'BUY',target:200,stop:10});
   const result = engine.run({TEST:bars},{capitalPerTrade:50});

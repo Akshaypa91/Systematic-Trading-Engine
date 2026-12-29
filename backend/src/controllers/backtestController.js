@@ -246,7 +246,10 @@ async function runPortfolio(req, res) {
 // 1-minute VWAP scalper backtest. Returns gross → costs → net separately,
 // because for a high-turnover strategy the frictions are the headline number.
 async function runIntraday(req, res) {
-  const { symbols, costBps } = req.body || {};
+  const { symbols, costBps, confirmRecovery = false } = req.body || {};
+  if (typeof confirmRecovery !== 'boolean') {
+    return res.status(400).json({ success: false, error: 'Recovery confirmation must be true or false' });
+  }
   const cost = costBps === undefined ? 18 : Number(costBps);
   if ((costBps !== undefined && !['string', 'number'].includes(typeof costBps)) ||
       String(costBps).trim() === '' || !Number.isFinite(cost) || cost < 0) {
@@ -275,7 +278,7 @@ async function runIntraday(req, res) {
     if (!Object.keys(series).length) {
       return res.status(422).json({ success: false, error: 'No symbol had ≥200 one-minute bars (a broker session is required).', skipped });
     }
-    const result = engine.run(series, { costBps: cost });
+    const result = engine.run(series, { costBps: cost, confirmRecovery });
     return res.json({ success: true, ...result, skipped });
   } catch (err) {
     logger.error(`[IntradayBT] ${err.message}`);

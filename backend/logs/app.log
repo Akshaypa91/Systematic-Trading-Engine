@@ -58225,3 +58225,77 @@
 {"level":"info","message":"[Scheduler] Corp-actions sync: 28 action(s) saved across 50 symbols (0 fetch errors)","timestamp":"2026-12-29 10:09:07.363"}
 {"level":"info","message":"[Scheduler] Live signals: 0 generated, 0 errors","timestamp":"2026-12-29 10:11:56.128"}
 {"level":"info","message":"[Scheduler] Live signals: 0 generated, 0 errors","timestamp":"2026-12-29 10:16:56.127"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:18:27.396"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:18:28.958"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:18:28.958"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:18:28.959"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:18:38.005"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:18:38.007"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:18:38.008"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:18:38.009"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:18:38.010"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:18:38.010"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:18:38.092"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:18:38.103"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:18:38.103"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:18:38.106"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:18:38.108"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:18:38.110"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:18:38.112"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:18:38.208"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:18:38.209"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:18:38.210"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:18:38.388"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:18:38.556"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:18:39.150"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:18:39.348"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:18:39.784"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:18:39.967"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:18:39.967"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:18:40.405"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:18:40.405"}
+{"level":"info","message":"[Config] ✅ Environment validated","timestamp":"2026-12-29 10:19:39.966"}
+{"level":"info","message":"[DB] TiDB Cloud connected","timestamp":"2026-12-29 10:19:41.512"}
+{"level":"info","message":"[App] ✅ Database connected","timestamp":"2026-12-29 10:19:41.512"}
+{"level":"info","message":"[InitDB] Running TiDB Cloud table initialisation...","timestamp":"2026-12-29 10:19:41.513"}
+{"level":"info","message":"[InitDB] Done - 0 created, 22 existed, 0 failed","timestamp":"2026-12-29 10:19:50.799"}
+{"level":"info","message":"[WS] WebSocket server attached at /ws","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_SIGNALS\" every 300s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"PAPER_EXIT_CHECK\" every 120s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"MARKET_SCAN\" every 900s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"SIGNAL_SNAPSHOT\" every 3600s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"DATA_SYNC\" every 86400s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"CORP_ACTIONS_SYNC\" every 604800s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"LIVE_EXECUTION\" every 30s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"AUTO_PAPER\" every 120s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Registered job \"SWING_OUTCOMES\" every 43200s","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[Scheduler] Started 9 jobs","timestamp":"2026-12-29 10:19:50.800"}
+{"level":"info","message":"[InstrumentMaster] fetching Upstox NSE instrument master…","timestamp":"2026-12-29 10:19:50.872"}
+{"level":"info","message":"[UpstoxWS] disabled (UPSTOX_WS_ENABLED!=true) — REST feed remains the price source","timestamp":"2026-12-29 10:19:50.878"}
+{"level":"info","message":"[UpstoxRest] price feed started (1500ms live / 60000ms when closed)","timestamp":"2026-12-29 10:19:50.878"}
+{"level":"info","message":"[App] ✅ Upstox REST price feed started","timestamp":"2026-12-29 10:19:50.880"}
+{"level":"info","message":"[App] 🤖 Simulation engine started","timestamp":"2026-12-29 10:19:50.881"}
+{"level":"info","message":"[App] ✅ Upstox WebSocket connected","timestamp":"2026-12-29 10:19:50.882"}
+{"level":"info","message":"[App] 🚀 Running on port 3000 [development]","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"info","message":"[App] 🔗 Health: http://localhost:3000/health","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"info","message":"[App] 🔗 WS:     ws://localhost:3000/ws","timestamp":"2026-12-29 10:19:50.883"}
+{"level":"warn","message":"[UpstoxRest] Upstox token rejected (401) — reconnect required — clearing token and stopping feed","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[UpstoxAuth] Token cleared","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[UpstoxRest] price feed stopped","timestamp":"2026-12-29 10:19:50.928"}
+{"level":"info","message":"[InstrumentMaster] loaded 10024 NSE equity instruments","timestamp":"2026-12-29 10:19:51.118"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-29 10:19:51.314"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-29 10:19:51.935"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-29 10:19:52.177"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-29 10:19:52.609"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-29 10:19:52.796"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-29 10:19:52.796"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-29 10:19:53.214"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-29 10:19:53.214"}

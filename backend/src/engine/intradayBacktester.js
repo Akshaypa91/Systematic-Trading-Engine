@@ -29,42 +29,49 @@ function bySession(bars) {
  * Run the scalper over one symbol's 1-minute bars.
  * @returns {{trades:Array, gross:number, cost:number, net:number, wins:number, avgHeld:number}}
  */
-function runSymbol(bars, { costBps = 18, warmup = 30, capitalPerTrade = 100000 } = {}) {
+function runSymbol(bars, { costBps = 18, confirmRecovery = false, warmup = 30, capitalPerTrade = 100000 } = {}) {
   const trades = [];
   for (const session of bySession(bars)) {
     if (session.length < warmup + 5) continue;
     let pos = null;
-
-    for (let i = warmup; i < session.length; i++) {
+    // Only completed bars may influence the decision at this open.
+    for (let i = warmup + 1; i < session.length; i++) {
       const bar = session[i];
-      const price = Number(bar.close);
-      if (!(price > 0)) continue;
-      const sig = scalper.generateSignal(session.slice(0, i + 1), { roundTripBps: costBps });
+      const prev = session[i - 1];
+      const open = Number(bar.open);
+      const time = scalper.hhmmOf(bar);
+      const cutoff = time != null && time >= scalper.PARAMS.SQUARE_OFF_HHMM;
+      const sig = scalper.generateSignal(session.slice(0, i), { roundTripBps: costBps, confirmRecovery });
 
-      if (!pos && sig.signal === 'BUY') {
-        if (i === session.length - 1 || price > capitalPerTrade) continue;
-        pos = { entry: price, qty: Math.floor(capitalPerTrade / price),
+      if (!pos) {
+        if (sig.signal !== 'BUY' || time == null || cutoff || !(open > sig.stop && sig.stop > 0)
+          || open > capitalPerTrade || open >= sig.target || !(Number(prev.volume) > 0)
+          || Date.parse(bar.date) - Date.parse(prev.date) !== 60000) continue;
+        // A gap can consume the distance to VWAP before the order fills.
+        if ((sig.target - open) * 10000 < open * costBps * scalper.PARAMS.MIN_EDGE_MULT) continue;
+        pos = { entry: open, qty: Math.floor(capitalPerTrade / open),
           entryIdx: i, stop: sig.stop, target: sig.target, entryAt: bar.date };
-        continue;
       }
-      if (pos) {
-        let exit = null, reason = null;
-        if (Number(bar.low) <= pos.stop)          { exit = pos.stop;   reason = 'STOP'; }
-        else if (Number(bar.high) >= pos.target)  { exit = pos.target; reason = 'TARGET'; }
-        else if (sig.signal === 'SELL')           { exit = price;      reason = /Square-off/.test(sig.reason || '') ? 'SQUARE_OFF' : 'SIGNAL'; }
-        else if (i === session.length - 1)        { exit = price;      reason = 'EOD'; }
+      let exit = null, reason = null;
+      if (open <= pos.stop)                    { exit = open; reason = 'GAP_STOP'; }
+      else if (open >= pos.target)             { exit = pos.target; reason = 'TARGET'; }
+      else if (cutoff)                         { exit = open; reason = 'SQUARE_OFF'; }
+      else if (sig.signal === 'SELL')          { exit = open; reason = 'SIGNAL'; }
+      else if (Number(bar.low) <= pos.stop)    { exit = pos.stop; reason = 'STOP'; }
+      else if (Number(bar.high) >= pos.target) { exit = pos.target; reason = 'TARGET'; }
+      else if (i === session.length - 1)       { exit = Number(bar.close); reason = 'EOD'; }
 
-        if (exit != null) {
-          const notional = pos.qty * pos.entry;
-          const gross = (exit - pos.entry) * pos.qty;
-          const cost  = notional * (costBps / 10000);
-          trades.push({
-            entry: +pos.entry.toFixed(2), exit: +exit.toFixed(2), qty: pos.qty, reason,
-            entryAt: pos.entryAt, exitAt: bar.date, heldBars: i - pos.entryIdx,
-            grossPnl: +gross.toFixed(2), cost: +cost.toFixed(2), netPnl: +(gross - cost).toFixed(2),
-          });
-          pos = null;
-        }
+      if (exit != null) {
+        const atOpen = open <= pos.stop || open >= pos.target || cutoff || sig.signal === 'SELL';
+        const notional = pos.qty * pos.entry;
+        const gross = (exit - pos.entry) * pos.qty;
+        const cost  = notional * (costBps / 10000);
+        trades.push({
+          entry: +pos.entry.toFixed(2), exit: +exit.toFixed(2), qty: pos.qty, reason,
+          entryAt: pos.entryAt, exitAt: bar.date, heldBars: i - pos.entryIdx + (atOpen ? 0 : 1),
+          grossPnl: +gross.toFixed(2), cost: +cost.toFixed(2), netPnl: +(gross - cost).toFixed(2),
+        });
+        pos = null;
       }
     }
   }
@@ -119,7 +126,10 @@ function run(series, opts = {}) {
   const net = +(gross - cost).toFixed(2);
   const costDragPct = gross !== 0 ? +((cost / Math.abs(gross)) * 100).toFixed(1) : null;
   return {
-    costBps, perSymbol,
+    costBps, perSymbol, confirmRecovery: !!opts.confirmRecovery,
+    requiredMoveBps: +(costBps * scalper.PARAMS.MIN_EDGE_MULT).toFixed(2),
+    capitalPerTrade: opts.capitalPerTrade ?? 100000,
+    squareOff: scalper.PARAMS.SQUARE_OFF_HHMM,
     totals: {
       trades, gross: +gross.toFixed(2), cost: +cost.toFixed(2), net,
       winRatePct: trades ? +((wins / trades) * 100).toFixed(1) : 0,

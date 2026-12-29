@@ -83,6 +83,35 @@ console.log('square-off');
 r = scalp.generateSignal(bars({ n: 60, tailDrop: 12, hhmmStart: 14 * 60 + 25 }), { roundTripBps: 1, minEdgeMultiple: 1 });
 ok('after square-off time → SELL', r.signal === 'SELL' && /Square-off/.test(r.reason), `${r.signal} — ${r.reason}`);
 
+const setup = buySetup();
+ok('optional recovery rejects a close below the prior high',
+  scalp.generateSignal(setup, {confirmRecovery:true}).signal === 'HOLD');
+setup.at(-2).high = setup.at(-2).close;
+ok('recovery accepts a confirmed breakout of the prior high',
+  scalp.generateSignal(setup, {confirmRecovery:true}).signal === 'BUY');
+setup.at(-1).volume = 0;
+ok('zero-volume signal cannot trigger entry', scalp.generateSignal(setup).signal === 'HOLD');
+
+const engine = require('../src/engine/intradayBacktester');
+const original = scalp.generateSignal;
+function simulate(overrides, start = 600) {
+  const series = bars({ n: 36, hhmmStart: start, wobble: 0 });
+  overrides.forEach((patch, i) => Object.assign(series[31+i], patch));
+  scalp.generateSignal = history => history.length === 31
+    ? {signal:'BUY', stop:990, target:1010} : {signal:'HOLD'};
+  try { return engine.runSymbol(series, {costBps:18}).trades; }
+  finally { scalp.generateSignal = original; }
+}
+const [gap] = simulate([{open:1001}, {open:980, low:975}]);
+ok('entry uses the next open and sizes at that price', gap.entry === 1001 && gap.qty === 99);
+ok('stop gap fills at open', gap.exit === 980 && gap.reason === 'GAP_STOP');
+ok('cost is charged once', gap.cost === 178.38 && gap.netPnl === -2257.38);
+ok('stop takes priority on entry candle', simulate([{low:980,high:1020}])[0].reason === 'STOP');
+ok('gap consuming the cost margin cancels entry', !simulate([{open:1009,high:1010}]).length);
+ok('missing next minute cancels entry', !simulate([{date:'2025-01-06T10:32:00+05:30'}]).length);
+ok('no new entry at square-off', !simulate([], 15*60+15-31).length);
+ok('square-off uses the open before intrabar levels', simulate([{}, {low:980}], 15*60+15-32)[0].reason === 'SQUARE_OFF');
+
 console.log('breakeven helper');
 ok('breakevenBps defaults to configured round trip', scalp.breakevenBps() === 18, String(scalp.breakevenBps()));
 ok('breakevenBps honours override', scalp.breakevenBps(25) === 25);
