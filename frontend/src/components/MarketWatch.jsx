@@ -19,7 +19,7 @@ import { Radio } from 'lucide-react';
  */
 const HISTORY = 24;
 
-export default function MarketWatch({ symbols = [] }) {
+export default function MarketWatch({ symbols = [], selected, onSelect }) {
   const { prices, signals, subscribe, unsubscribe } = useWS();
   const [history, setHistory] = useState({});     // symbol → number[] (live ticks)
   const [closes,  setCloses]  = useState({});     // symbol → last-close row
@@ -85,6 +85,8 @@ export default function MarketWatch({ symbols = [] }) {
         const tick = prices[sym];
         const lc   = closes[sym];
         const live = tick?.price != null;
+        const source = live ? (tick.source === 'SIM' ? 'Simulated' : tick.source?.replace(/^LIVE_/, '').replace(/_/g, ' ') || 'Feed')
+          : lc ? 'Close' : 'Unavailable';
         const shown = live ? tick.price : lc?.close;
         const spark = live && (history[sym]?.length || 0) > 1 ? history[sym] : (lc?.spark || []);
         // Day change: live price vs prev close when live, else close vs close.
@@ -94,8 +96,9 @@ export default function MarketWatch({ symbols = [] }) {
         const up = (chgPct ?? 0) >= 0;
         const sig = sigBy[sym];
         return (
-          <div key={sym} className="mini-tile">
-            <div className="ui-hstack" style={{ gap: 10, minWidth: 0 }}>
+          <button type="button" key={sym} className="mini-tile watch-row" aria-pressed={onSelect ? selected === sym : undefined}
+            onClick={onSelect ? () => onSelect(sym) : undefined}>
+            <div className="watch-symbol">
               <span className="sym" style={{ fontSize: 12.5, minWidth: 74 }}>{sym}</span>
               {sig && <Badge tone={signalTone(sig.signal)} style={{ fontSize: 9 }}>{sig.signal}</Badge>}
             </div>
@@ -105,6 +108,7 @@ export default function MarketWatch({ symbols = [] }) {
                 <div className="mono" style={{ fontSize: 12, fontWeight: 600, color: shown != null ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                   {shown != null ? price(shown) : '···'}
                 </div>
+                <div className="watch-source">{source}</div>
                 {chgPct != null && (
                   <div className="mono" style={{ fontSize: 10, fontWeight: 600, color: up ? 'var(--green)' : 'var(--red)' }}>
                     {up ? '▲' : '▼'} {Math.abs(chgPct).toFixed(2)}%
@@ -112,7 +116,7 @@ export default function MarketWatch({ symbols = [] }) {
                 )}
               </div>
             </div>
-          </div>
+          </button>
         );
       })}
       {asOf && (

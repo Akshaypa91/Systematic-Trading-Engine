@@ -1,41 +1,40 @@
-// src/components/ShortcutsModal.jsx
-import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { Keyboard, X } from 'lucide-react';
 import { SHORTCUT_ROUTES } from '../hooks/useGlobalShortcuts';
 
 export default function ShortcutsModal({ open, onClose }) {
-  useEffect(() => {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
     if (!open) return;
-    function onKey(e) { if (e.key === 'Escape') onClose(); }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div className="shortcuts-modal-backdrop" onClick={onClose}>
-      <div className="shortcuts-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
-        <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>Keyboard Shortcuts</div>
-          <button onClick={onClose} className="btn btn-ghost" style={{ padding: 6 }} aria-label="Close">
-            <X size={14} />
+    <dialog ref={ref} className="shortcuts-modal" aria-labelledby="shortcuts-heading"
+      onCancel={onClose}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div>
+        <header>
+          <Keyboard size={20} aria-hidden="true" />
+          <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+          <button onClick={onClose} className="btn btn-ghost" aria-label="Close shortcuts">
+            <X size={18} />
           </button>
-        </div>
-
-        {SHORTCUT_ROUTES.map(s => (
-          <div key={s.keys} className="shortcuts-row">
-            <span>{s.label}</span>
-            <span style={{ display: 'flex', gap: 4 }}>
-              {s.keys.split(' ').map((k, i) => <span key={i} className="kbd">{k.toUpperCase()}</span>)}
-            </span>
-          </div>
-        ))}
-        <div className="shortcuts-row">
-          <span>Show this dialog</span>
-          <span className="kbd">?</span>
-        </div>
+        </header>
+        <p>Press the keys in order. Press <kbd className="kbd">Esc</kbd> to close.</p>
+        <dl>
+          {[...SHORTCUT_ROUTES, { keys: '?', label: 'Show keyboard shortcuts' }].map(({ keys, label }) => (
+            <div key={keys} className="shortcuts-row">
+              <dt>{label}</dt>
+              <dd>{keys.split(' ').map(key => <kbd key={key} className="kbd">{key.toUpperCase()}</kbd>)}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </div>
+    </dialog>
   );
 }

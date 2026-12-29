@@ -31,6 +31,8 @@ const _signalCache  = new Map();   // symbol → latest signal
 const _emitter      = new EventEmitter();
 let _running        = false;
 let _timer          = null;
+let _ticking = false;
+let _wired = false;
 let _tickCount      = 0;
 let _watchlist      = [...DEFAULT_SYMBOLS];
 
@@ -66,6 +68,7 @@ const RELOAD_TICKS  = 20;          // retry an unavailable symbol every ~60s
 
 const _unavailable  = new Map();   // symbol → { reason, bars, since }
 const _loading      = new Set();
+const _loadedAt = new Map();
 
 /**
  * Load a symbol's real daily closes from storage.
@@ -96,6 +99,7 @@ async function _loadHistory(symbol) {
       return null;
     }
     _unavailable.delete(sym);
+    _loadedAt.set(sym, Date.now());
     return closes;
   } catch (e) {
     _unavailable.set(sym, { reason: 'HISTORY_LOAD_FAILED', detail: e.message, since: Date.now() });
@@ -220,12 +224,24 @@ function _checkExits(userId, symbol, price) {
 
 // ── Tick (runs for ALL users) ─────────────────────────────────────────────────
 async function _tick() {
+  if (_ticking) return;
+  _ticking = true;
+  try { return await _runTick(); }
+  finally { _ticking = false; }
+}
+
+async function _runTick() {
   _tickCount++;
   const signals = [];
 
   for (const symbol of _watchlist) {
     // Load real history on first use, and retry periodically for symbols that
     // were unavailable (the daily sync may have filled them in since).
+    // Refresh stored closes after a daily data sync, including long-running sessions.
+    if (_priceHistory.has(symbol) && Date.now() - _loadedAt.get(symbol) >= 3600000) {
+      _priceHistory.delete(symbol);
+      _signalCache.delete(symbol);
+    }
     if (!_priceHistory.has(symbol)) {
       const u = _unavailable.get(symbol);
       const shouldRetry = !u || _tickCount % RELOAD_TICKS === 0;
@@ -241,7 +257,14 @@ async function _tick() {
     if (!history) continue;
 
     try {
-      const sig = await signalEngine.generateLiveSignal(symbol, history);
+      // One provisional mark per daily series. Repeated quote polls must
+      // never displace the stored daily closes used by RSI/SMA.
+      const sig = await signalEngine.generateLiveSignal(symbol, history.slice());
+      if (!_running) return;
+      const ist = new Date(Date.now() + 330 * 60000);
+      const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+      const inSession = ist.getUTCDay() % 6 !== 0 && minutes >= 555 && minutes < 930;
+      if (!inSession && sig.source === 'LIVE') sig.source = 'SESSION_CLOSED';
       const { sma20, sma50 } = sig;
       sig.regime = sma20 && sma50
         ? (Math.abs(sma20-sma50)/sma50 > 0.015 ? 'TRENDING' : 'MEAN_REVERTING')
@@ -249,13 +272,16 @@ async function _tick() {
       _signalCache.set(symbol, sig);
       signals.push(sig);
 
-      const curPrice = history[history.length - 1];
+      const curPrice = sig.currentPrice;
+      if (sig.source !== 'LIVE' || !(curPrice > 0) || sig.error) continue;
 
       // Apply signal to EACH user's portfolio independently
       for (const [key] of _portfolios) {
         const userId = key === 'anon' ? null : key;
         const p = _portfolios.get(key);
+        const hadPosition = !!p.openPositions[symbol];
         _checkExits(userId, symbol, curPrice);
+        if (hadPosition && !p.openPositions[symbol]) continue;
         if (sig.signal === 'BUY' && sig.confidence >= MIN_CONFIDENCE && !p.openPositions[symbol]) {
           _placeBuy(userId, symbol, curPrice);
         } else if (sig.signal === 'SELL' && p.openPositions[symbol]) {
@@ -273,12 +299,7 @@ async function _tick() {
   // Update equity curves for all users
   if (_tickCount % 5 === 0) {
     for (const [key, p] of _portfolios) {
-      const openPnl = Object.entries(p.openPositions).reduce((sum, [sym, pos]) => {
-        const h = _priceHistory.get(sym);
-        const cur = h ? h[h.length-1] : pos.entryPrice;
-        return sum + (cur - pos.entryPrice) * pos.qty;
-      }, 0);
-      const equity = parseFloat((p.capital + openPnl).toFixed(2));
+      const { equity } = getPortfolioState(key);
       p.equityCurve.push({ t: Date.now(), equity });
       if (p.equityCurve.length > 500) p.equityCurve.shift();
     }
@@ -301,20 +322,23 @@ function start(opts = {}) {
   // daily sync later.
 
   try {
-    const ldf = require('../data/liveDataFeed');
-    _emitter.on('tick', (signals) => {
-      try {
-        // Broadcast signals to all (public market data)
-        ldf.broadcastAll({ type: 'SIM_TICK', data: { signals }, ts: Date.now() });
-      } catch(_) {}
-    });
-    _emitter.on('trade', (trade, userId) => {
-      try {
-        // Trade events → only to that user's WS connection
-        if (userId) ldf.broadcastToUser(userId, { type: 'SIM_TRADE', data: trade, ts: Date.now() });
-        else        ldf.broadcastAll({ type: 'SIM_TRADE', data: trade, ts: Date.now() });
-      } catch(_) {}
-    });
+    if (!_wired) {
+      const ldf = require('../data/liveDataFeed');
+      _emitter.on('tick', (signals) => {
+        try {
+          // Broadcast signals to all (public market data)
+          ldf.broadcastAll({ type: 'SIM_TICK', data: { signals }, ts: Date.now() });
+        } catch(_) {}
+      });
+      _emitter.on('trade', (trade, userId) => {
+        try {
+          // Trade events → only to that user's WS connection
+          if (userId) ldf.broadcastToUser(userId, { type: 'SIM_TRADE', data: trade, ts: Date.now() });
+          else        ldf.broadcastAll({ type: 'SIM_TRADE', data: trade, ts: Date.now() });
+        } catch(_) {}
+      });
+      _wired = true;
+    }
   } catch(_) {}
 
   _tick().catch(console.error);
@@ -332,21 +356,22 @@ function stop() {
 function getPortfolioState(userId = null) {
   const p = _getPort(userId);
   const openPositions = {};
-  let openPnl = 0;
+  let openPnl = 0, marketValue = 0;
   for (const [sym, pos] of Object.entries(p.openPositions)) {
     const h = _priceHistory.get(sym);
-    const cur = h ? h[h.length-1] : pos.entryPrice;
+    const cur = _signalCache.get(sym)?.currentPrice ?? h?.at(-1) ?? pos.entryPrice;
+    marketValue += cur * pos.qty;
     const unrealizedPnl = parseFloat(((cur - pos.entryPrice) * pos.qty).toFixed(2));
     openPnl += unrealizedPnl;
     openPositions[sym] = { ...pos, currentPrice: parseFloat(cur.toFixed(2)), unrealizedPnl };
   }
-  const equity = parseFloat((p.capital + openPnl).toFixed(2));
+  const equity = parseFloat((p.capital + marketValue).toFixed(2));
   const totalReturn = parseFloat(((equity - p.initialCapital) / p.initialCapital * 100).toFixed(2));
   return {
     capital: parseFloat(p.capital.toFixed(2)),
     initialCapital: p.initialCapital,
     equity, openPnl: parseFloat(openPnl.toFixed(2)),
-    totalPnl: p.totalPnl, totalReturn,
+    realizedPnl: p.totalPnl, totalPnl: Number((equity - p.initialCapital).toFixed(2)), totalReturn,
     openPositions, openPositionCount: Object.keys(p.openPositions).length,
   };
 }

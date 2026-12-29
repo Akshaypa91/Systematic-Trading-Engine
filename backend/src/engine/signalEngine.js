@@ -112,6 +112,7 @@ function calculateRSI(prices, period = RSI_PERIOD) {
     avgLoss = (avgLoss * (period - 1) + Math.max(-changes[i], 0)) / period;
   }
 
+  if (avgGain === 0 && avgLoss === 0) return null;
   if (avgLoss === 0) return 100;
   return 100 - 100 / (1 + avgGain / avgLoss);
 }
@@ -129,6 +130,8 @@ function calculateMA(prices, period) {
   if (!Array.isArray(prices) || prices.length < period || period < 1) return null;
   const slice = prices.slice(-period);
   if (slice.some(v => !isFinite(v))) return null;
+  // Summing repeated decimal prices can produce a spurious crossover.
+  if (slice.every(v => v === slice[0])) return slice[0];
   return slice.reduce((s, v) => s + v, 0) / period;
 }
 

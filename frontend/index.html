@@ -13,11 +13,11 @@
          <head>; moving it into the bundle re-introduces the flash. -->
     <script>
       (function () {
-        var t = 'light';
+        var t = 'dark';
         try {
           var s = localStorage.getItem('systra-theme');
           if (s === 'dark' || s === 'light') t = s;
-        } catch (e) { /* restricted context — keep light */ }
+        } catch (e) { /* restricted context — keep dark */ }
         document.documentElement.setAttribute('data-theme', t);
         document.documentElement.setAttribute('data-color-scheme', t);
         var m = document.querySelector('meta[name="theme-color"]');

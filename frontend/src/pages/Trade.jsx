@@ -1,6 +1,10 @@
 // src/pages/Trade.jsx — fully responsive
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import DeskHeader from '../components/DeskHeader';
+import MarketWatch from '../components/MarketWatch';
+import { WatchChart } from '../components/MarketChart';
+import { useAuth } from '../context/AuthContext';
 import AppShell     from '../components/AppShell';
 import Toast        from '../components/Toast';
 import SearchBar    from '../components/SearchBar';
@@ -10,7 +14,7 @@ import PortfolioCard from '../components/PortfolioCard';
 import CapitalSetup from '../components/CapitalSetup';
 import PriceChart from '../components/PriceChart';
 import { marketAPI, manualTradeAPI, signalAPI, simAPI, liveAPI } from '../services/api';
-import { Activity, Info, Layers, Loader2 } from 'lucide-react';
+import { Info, Layers, Loader2 } from 'lucide-react';
 import LiveOrderModal, { REJECTION_HELP } from '../components/LiveOrderModal';
 import LiveOrderPanel    from '../components/LiveOrderPanel';
 import RealMoneyArmModal from '../components/RealMoneyArmModal';
@@ -24,6 +28,15 @@ import { ShieldAlert, Lock } from 'lucide-react';
 const MAX_HISTORY = 8;
 
 export default function Trade() {
+  const { user } = useAuth();
+  const [watch] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem('systra.watchlist.' + (user?.id ?? user?.email ?? 'local')));
+      if (Array.isArray(list) && list.length && list.every(s=>typeof s==='string' && s.length)) return list.slice(0,20);
+    } catch { /* Storage is optional. */ }
+    return ['RELIANCE','TCS','INFY','HDFCBANK','ICICIBANK','SBIN'];
+  });
+  const request = useRef(0);
   const [symbol,           setSymbol]           = useState('');
   const [data,             setData]             = useState(null);
   const [loading,          setLoading]          = useState(false);
@@ -99,28 +112,30 @@ export default function Trade() {
   // Deep link: /trade?symbol=RELIANCE (from ⌘K palette / dashboard links).
   // Fetch once after the portfolio-initialized check settles.
   const [searchParams] = useSearchParams();
-  const deepLinkDone = useRef(false);
+  const deepLinkDone = useRef('');
 
   const fetchStock = useCallback(async (sym) => {
     // Guard: only accept valid NSE symbol format (letters, digits, hyphen, &)
     // Reject company names like "Bajaj Consumer Care Ltd"
     const upper = sym.toUpperCase().trim();
-    if (!upper || upper.length > 20 || upper.includes(' ')) {
+    if (!/^[A-Z0-9&.-]{1,30}$/.test(upper)) {
       showToast(`"${sym}" is not a valid NSE symbol. Select from the dropdown.`, 'error');
       return;
     }
+    const id = ++request.current;
     setLoading(true); setData(null);
     try {
       const [quoteRes, signalRes] = await Promise.allSettled([
         marketAPI.getQuote(upper), signalAPI.get(upper),
       ]);
+      if (id !== request.current) return;
       const quote  = quoteRes.status  === 'fulfilled' ? quoteRes.value.data?.data : null;
       const signal = signalRes.status === 'fulfilled' ? signalRes.value.data      : null;
       if (!quote && !signal) throw new Error(`No data found for "${upper}"`);
       const merged = {
         symbol: upper, price: quote?.price ?? quote?.lastPrice,
         source: quote?.source, fetchedAt: quote?.fetchedAt,
-        signal: signal?.signal ?? 'HOLD', confidence: signal?.confidence ?? null,
+        signal: signal?.signal ?? 'UNAVAILABLE', confidence: signal?.confidence ?? null,
         trend: signal?.regime ?? signal?.trend, rsi: signal?.rsiValue ?? null,
         maFast: signal?.maFast ?? null, maSlow: signal?.maSlow ?? null, zScore: signal?.zScore ?? null,
       };
@@ -129,25 +144,26 @@ export default function Trade() {
       const sigType = merged.signal === 'BUY' ? 'success' : merged.signal === 'SELL' ? 'error' : 'info';
       showToast(`${upper} · ${merged.signal}${merged.confidence != null ? ` · ${(merged.confidence * 100).toFixed(0)}% confidence` : ''}`, sigType);
     } catch (err) {
-      showToast(err.response?.data?.error || err.message || 'Failed', 'error');
-    } finally { setLoading(false); }
+      if (id === request.current) showToast(err.response?.data?.error || err.message || 'Failed', 'error');
+    } finally { if (id === request.current) setLoading(false); }
   }, [showToast]);
 
   useEffect(() => {
     const sym = searchParams.get('symbol');
-    if (sym && initialized && !deepLinkDone.current) {
-      deepLinkDone.current = true;
+    if (sym && initialized && deepLinkDone.current !== sym) {
+      deepLinkDone.current = sym;
       fetchStock(sym);
     }
   }, [searchParams, initialized, fetchStock]);
 
   const handleTrade = useCallback(async ({ symbol: sym, action, qty }) => {
+    const id = request.current;
     const res = await manualTradeAPI.place(sym, action, qty);
     setPortfolioRefresh(n => n + 1);
-    setTimeout(() => fetchStock(sym), 600);
+    if (id === request.current && symbol === sym) fetchStock(sym);
     showToast(`${action} order placed — ${qty} × ${sym}`, action === 'BUY' ? 'success' : 'error');
     return res;
-  }, [fetchStock, showToast]);
+  }, [fetchStock, showToast, symbol]);
 
   // Merge the live tick over the one-shot REST quote so the LTP + timestamp
   // update on every WebSocket tick instead of freezing at fetch time.
@@ -171,6 +187,8 @@ export default function Trade() {
       ? 'Showing the last stored closing price, not a live quote.'
     : priceSrc === 'STALE'
       ? 'This quote is stale — the feed has not updated recently.'
+    : !/^(LIVE_|UPSTOX|LIVE$)/.test(priceSrc)
+      ? 'Quote source unverified.'
     : null;
 
   const ToastEl = toast && (
@@ -205,21 +223,10 @@ export default function Trade() {
         {/* LIVE (real money) banner — only visible in LIVE mode */}
         <LiveModeBanner active={tradingMode === 'LIVE'} />
 
-        {/* Page header */}
-        <div className="trade-page-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <Layers size={18} style={{ color: 'var(--cyan)' }} />
-            <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Trade</h1>
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className={`ws-pill ${brokerLinked ? 'connected' : ''}`} title={brokerLinked ? 'Upstox connected' : 'Upstox not connected'}>
-                ● {brokerLinked ? 'Upstox connected' : 'Broker offline'}
-              </span>
-            </div>
-          </div>
-          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', paddingLeft: 28 }}>
-            Search stocks · view signals · execute manual orders
-          </p>
-        </div>
+        <DeskHeader title="Trade" icon={Layers} subtitle="NSE equities">
+          <span className="book-tag">{tradingMode === 'PAPER' ? 'Paper trading' : 'Broker mode'}</span>
+          <span className="book-note">{brokerLinked ? 'Upstox connected' : 'Broker offline'}</span>
+        </DeskHeader>
 
         {/* Search + recent */}
         <div style={{ marginBottom: 16 }}>
@@ -236,21 +243,23 @@ export default function Trade() {
           )}
         </div>
 
-        {/* Empty state */}
         {!data && !loading && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 24px 20px', textAlign: 'center' }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, marginBottom: 16, background: 'var(--bg-elevated)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Activity size={20} style={{ color: 'var(--text-muted)' }} />
-              </div>
-              <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>Search for a stock to begin</p>
-              <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', maxWidth: 280, lineHeight: 1.7 }}>
-                Enter an NSE symbol above to view price, signals, and execute trades
-              </p>
+          <>
+            <div className="trade-overview">
+              <WatchChart key={watch[0]} symbol={watch[0]} />
+              <section className="card trade-watch">
+                <h2>Market watch</h2>
+                <p>Select a stock to open its order ticket.</p>
+                <div className="watch-scroll">
+                  <MarketWatch symbols={watch} selected={watch[0]} onSelect={fetchStock}/>
+                </div>
+              </section>
             </div>
-            <BrokerStatusCard onStatusChange={reportBroker} />
-            <PortfolioCard refreshTrigger={portfolioRefresh} onReset={handleReset} />
-          </div>
+            <div className="trade-accounts">
+              <PortfolioCard refreshTrigger={portfolioRefresh} onReset={handleReset} />
+              <BrokerStatusCard onStatusChange={reportBroker} />
+            </div>
+          </>
         )}
 
         {/* ── Main trading layout ── */}
@@ -277,14 +286,13 @@ export default function Trade() {
 
             {/* Right column: broker status + order panel (LIVE → real order ticket) */}
             <div className="trade-right" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <BrokerStatusCard onStatusChange={reportBroker} />
               {tradingMode === 'LIVE' ? (
                 realMoneyArmed ? (
                   <LiveOrderPanel
                     symbol={data?.symbol ?? symbol}
                     currentPrice={displayData?.price}
                     onReview={(o) => { setLiveError(null); setLiveModal(o); }}
-                    disabled={loading || !brokerLinked}
+                    disabled={loading || !brokerLinked || !!priceNotice || !(displayData?.price > 0)}
                   />
                 ) : (
                   <div className="card" style={{ padding: 20, border: '1px solid color-mix(in srgb, var(--red) 30%, transparent)' }}>
@@ -319,6 +327,7 @@ export default function Trade() {
                   disabled={loading}
                 />
               )}
+              <BrokerStatusCard onStatusChange={reportBroker} />
             </div>
 
           </div>

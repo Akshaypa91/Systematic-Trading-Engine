@@ -3,9 +3,10 @@
 // (RSI / MA trend / SMA / Bollinger), optional levels (entry/target/SL/R:R
 // — rendered only when the engine provides them), strategy component tags,
 // and one-tap BUY/SELL. Data flow and trade wiring unchanged from v1.
+import { signalSource } from '../utils/research.mjs';
 import { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, Activity, Clock3 } from 'lucide-react';
-import { simAPI, manualTradeAPI } from '../services/api';
+import { manualTradeAPI } from '../services/api';
 import { price as fmtPrice } from '../utils/format';
 
 function ConfRing({ value = 0 }) {
@@ -43,7 +44,9 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
   const [tradeMsg, setTradeMsg] = useState(null);
   if (!s) return null;
 
-  const sig = s.signal || 'HOLD';
+  const sig = s.signal || 'UNAVAILABLE';
+  const source = signalSource(s);
+  const canTrade = source === 'LIVE' && s.currentPrice > 0 && !s.error;
 
   // How fresh is the price this card is built on? The old code had two states,
   // LIVE and SIM, and SIM meant "invented". There is no invented state any more;
@@ -51,12 +54,12 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
   // needs to see because it changes what the signal is worth.
   const SOURCE_BADGE = {
     LIVE:       { text: 'LIVE',       color: 'var(--green)', title: 'Real-time broker quote' },
+    SESSION_CLOSED: { text: 'CLOSED', color: 'var(--text-secondary)', title: 'Outside regular trading hours' },
     STALE:      { text: 'STALE',      color: 'var(--amber)', title: 'Last real quote — the feed has not updated recently' },
     LAST_CLOSE: { text: 'LAST CLOSE', color: 'var(--amber)', title: 'Previous session close — no live feed connected' },
   };
-  const badge = SOURCE_BADGE[String(s.source || '').toUpperCase()]
+  const badge = SOURCE_BADGE[String(source || '').toUpperCase()]
     || { text: 'NO DATA', color: 'var(--text-muted)', title: 'No usable price for this symbol' };
-  const live = badge.text === 'LIVE';
 
   const rsi = s.rsi != null ? Number(s.rsi) : null;
   const sma20 = s.sma20 != null ? Number(s.sma20) : null;
@@ -68,7 +71,8 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
   const Icon = sig === 'BUY' ? TrendingUp : sig === 'SELL' ? TrendingDown : Minus;
 
   const rsiColor = rsi != null ? (rsi < 30 ? 'var(--green)' : rsi > 70 ? 'var(--red)' : 'var(--text-primary)') : undefined;
-  const bull = sma20 != null && sma50 != null ? sma20 > sma50 : null;
+  const flat = sma20 != null && sma20 === sma50;
+  const bull = !flat && sma20 != null && sma50 != null ? sma20 > sma50 : null;
   const maColor = bull == null ? undefined : bull ? 'var(--green)' : 'var(--red)';
 
   // Optional engine-provided levels — shown only when real values exist.
@@ -81,14 +85,14 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
       : null);
 
   async function handleTrade(side) {
-    if (trading) return;
+    if (trading || !canTrade || signalSource(s)!=='LIVE') return;
     setTrading(side);
     setTradeMsg(null);
     try {
-      await simAPI.start(1000000).catch(() => {});  // init portfolio if not done
-      await manualTradeAPI.place(s.symbol, side, 10);
-      setTradeMsg({ ok: true, text: `${side} ×10 @ ${fmtPrice(s.currentPrice)}` });
-      onTrade?.({ symbol: s.symbol, side, price: s.currentPrice, qty: 10, signal: sig });
+      const { data } = await manualTradeAPI.place(s.symbol, side, 10);
+      const price = data.trade?.price;
+      setTradeMsg({ ok: true, text: `Paper ${side} ×10${price != null ? ' @ ' + fmtPrice(price) : ''}` });
+      onTrade?.({ symbol: s.symbol, side, price, qty: 10, signal: sig });
     } catch (err) {
       setTradeMsg({ ok: false, text: err.response?.data?.error || 'Order failed' });
     } finally {
@@ -152,7 +156,7 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
         {/* Indicator grid */}
         <div className="sig-grid">
           <Stat label="RSI (14)" value={rsi != null ? rsi.toFixed(1) : null} color={rsiColor} />
-          <Stat label="MA Trend" value={bull == null ? null : bull ? '▲ Bullish' : '▼ Bearish'} color={maColor} />
+          <Stat label="MA Trend" value={flat ? "Flat" : bull == null ? null : bull ? '▲ Bullish' : '▼ Bearish'} color={maColor} />
           <Stat label="SMA 20" value={sma20 != null ? fmtPrice(sma20) : null} />
           <Stat label="SMA 50" value={sma50 != null ? fmtPrice(sma50) : null} />
           <Stat label="BB Upper" value={bbU != null ? fmtPrice(bbU) : null} color="var(--red)" />
@@ -192,12 +196,12 @@ export default function SignalCard({ signal: s, flash = false, onTrade }) {
                 onClick={() => handleTrade(side)}
                 // No price, no order. Placing a trade against a missing quote
                 // used to be possible because a fabricated one was always there.
-                disabled={!!trading || s.currentPrice == null}
-                title={s.currentPrice == null ? 'No price available for this symbol' : undefined}
-                aria-label={`${side} 10 shares of ${s.symbol}`}
+                disabled={!!trading || !canTrade}
+                title={!canTrade ? 'A live signal quote is required' : undefined}
+                aria-label={`Paper ${side} 10 shares of ${s.symbol}`}
               >
                 {trading === side ? <Activity size={11} className="animate-spin" /> : <SideIcon size={11} />}
-                {side}
+                Paper {side} ×10
               </button>
             );
           })}

@@ -169,21 +169,21 @@ async function pollSymbol(symbol) {
   try {
     const result = await marketDataService.getLivePrice(symbol);
     const price  = result.price;
-    if (!price || !isFinite(price)) return;
+    if (!(price > 0) || !isFinite(price)) return;
 
     const tick = {
       type:   'PRICE',
       symbol,
       price,
-      source: result.source,
-      ts:     new Date().toISOString(),
+      source: result.stale ? 'STALE' : result.source,
+      ts:     result.timestamp || new Date().toISOString(),
     };
 
     lastPrices.set(symbol, tick);
     broadcast(symbol, tick);
 
     // Check SL/TP — only affects authenticated (real portfolio)
-    if (authClients.size > 0) {
+    if (authClients.size > 0 && !result.stale && /^(LIVE_|UPSTOX)/i.test(result.source)) {
       const closeResult = await execEngine.checkAndClosePosition(symbol, price);
       if (closeResult) {
         broadcastAuth({

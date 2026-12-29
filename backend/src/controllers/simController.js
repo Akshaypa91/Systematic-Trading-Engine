@@ -132,11 +132,13 @@ async function getPortfolio(req, res) {
     const symbols = Object.keys(state.positions);
 
     // Fetch live prices (batch) — fall back to entry prices on error
-    let priceMap = {};
+    const priceMap = {};
+    const estimates = new Set();
     if (symbols.length > 0) {
       try {
         const priceResults = await marketDataSvc.getBatchPrices(symbols);
-        for (const { symbol, price } of priceResults) {
+        for (const { symbol, price, source, stale } of priceResults) {
+          if (stale || source === 'SIM' || source === 'UNAVAILABLE') estimates.add(symbol);
           priceMap[symbol] = parseFloat(price) || 0;
         }
       } catch (priceErr) {
@@ -146,21 +148,26 @@ async function getPortfolio(req, res) {
       // market closed, or a 0 tick — must fall back to its entry price so P&L
       // reads flat (0%) instead of a bogus -100% loss against a zero price.
       for (const [sym, pos] of Object.entries(state.positions)) {
-        if (!(priceMap[sym] > 0)) priceMap[sym] = parseFloat(pos.entryPrice) || 0;
+        if (!(priceMap[sym] > 0) || !Number.isFinite(priceMap[sym])) {
+          estimates.add(sym);
+          priceMap[sym] = parseFloat(pos.entryPrice) || 0;
+        }
       }
     }
 
     // Enrich positions — pnlCalc expects numeric values; positions already coerced in repo
     const enrichedPositions = pnlCalc.enrichPositionsWithPnL(state.positions, priceMap);
 
-    // Fetch trade history from DB for realized PnL calculation
+    // Recent fills are for display only.
     let trades = [];
+    let historyAvailable = true;
     try {
       if (state.portfolioId) {
         const repo = require('../portfolio/portfolioRepository');
         trades = await repo.getTrades(state.portfolioId, 50);
       }
     } catch (tradeErr) {
+      historyAvailable = false;
       logger.warn(`[SimCtrl] trade fetch failed: ${tradeErr.message}`);
     }
 
@@ -175,12 +182,11 @@ async function getPortfolio(req, res) {
     const summary = pnlCalc.calcPortfolioSummary(
       enrichedPositions,
       parseFloat(state.capital)        || 0,
-      parseFloat(state.initialCapital) || 0,
-      normalizedTrades
+      parseFloat(state.initialCapital) || 0
     );
 
     // Sample the equity curve from what the user is actually shown.
-    _recordEquity(userId, summary.totalValue);
+    if (!estimates.size) _recordEquity(userId, summary.totalValue);
 
     res.json({
       success: true,
@@ -191,6 +197,8 @@ async function getPortfolio(req, res) {
         initialized:    state.initialized,
         positions:      enrichedPositions,
         trades:         normalizedTrades,
+        historyAvailable,
+        estimatedSymbols: [...estimates],
         unrealizedPnL:  parseFloat(summary.unrealizedPnL)  || 0,
         realizedPnL:    parseFloat(summary.realizedPnL)    || 0,
         totalPnL:       parseFloat(summary.totalPnL)       || 0,
@@ -224,10 +232,7 @@ function getEquityCurve(req, res) {
   // — so the chart showed a falling line while the metrics read ₹10,00,000 flat
   // at +0.00%. Same in-memory-vs-DB split that hid auto-trades.
   const curve = _equityCurve(userId);
-  if (curve.length) return res.json({ success: true, count: curve.length, data: curve });
-  // No samples yet (fresh boot/reset) — fall back so the chart isn't empty.
-  const legacy = sim.getEquityCurve(userId) || [];
-  res.json({ success: true, count: legacy.length, data: legacy });
+  res.json({ success: true, count: curve.length, data: curve });
 }
 
 // ── GET /api/sim/status ───────────────────────────────────────────────────────
@@ -424,7 +429,8 @@ async function exitAll(req, res) {
     }
 
     // Fetch all current prices in one batch
-    let priceMap = {};
+    const priceMap = {};
+    const estimates = new Set();
     try {
       const priceResults = await marketDataSvc.getBatchPrices(symbols);
       for (const { symbol, price } of priceResults) priceMap[symbol] = price;

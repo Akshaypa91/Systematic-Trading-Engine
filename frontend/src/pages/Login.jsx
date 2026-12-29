@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 import AuthLayout from '../components/auth/AuthLayout';
 import {
   FloatingField, AuthCta, AuthDivider, GoogleSlot, AuthError,
@@ -74,7 +74,7 @@ export default function Login() {
 
   const inner = (
     <AuthLayout>
-      <div className="auth-card">
+      <div id="account" className="auth-card">
         <h2>Welcome back</h2>
         <p className="auth-card-sub">Sign in to your trading workspace.</p>
 
@@ -137,7 +137,7 @@ export default function Login() {
             loadingText="Authenticating…"
             successText="Signed in"
           >
-            Sign In
+            Sign in <ArrowRight size={16} />
           </AuthCta>
         </form>
 

@@ -30,7 +30,7 @@ const strategyCore = require('./strategyCore');
 // Valid strategy keys for backtesting (mirrors strategyCore.VALID minus BOLLINGER
 // which the backtest loop doesn't wire an exit for yet).
 const strategies = {
-  MEAN_REVERSION: true, MA_CROSSOVER: true, RSI: true, AGGREGATED: true,
+  TREND_FOLLOWING: true, MEAN_REVERSION: true, MA_CROSSOVER: true, RSI: true, AGGREGATED: true,
 };
 
 const BT = C.BACKTEST;
@@ -121,7 +121,7 @@ function runBacktest(config) {
         const tx           = txCosts.computeCosts({ side: 'SELL', price: fillPrice, quantity: position.qty });
 
         const proceeds     = position.qty * fillPrice - tx.totalCost;
-        const cost         = position.qty * position.entryPrice;
+        const cost         = position.totalEntry;
         const pnl          = proceeds - cost;
 
         capital += proceeds;
@@ -185,7 +185,7 @@ function runBacktest(config) {
           if (totalEntry <= capital) {
             capital -= totalEntry;
             position = {
-              qty,
+              qty, totalEntry,
               entryPrice:   parseFloat(entryFill.toFixed(4)),
               entryDate:    bar.date,
               stopLoss:     parseFloat((entryFill * (1 - stopLossPct)).toFixed(4)),
@@ -205,8 +205,8 @@ function runBacktest(config) {
     }
 
     // ── 3. Mark-to-market ─────────────────────────────────────────────────────
-    const mtm    = position ? (bar.close - position.entryPrice) * position.qty : 0;
-    const equity = capital + mtm;
+    // Entry already debited the full purchase from cash.
+    const equity = capital + (position ? bar.close * position.qty : 0);
     equityCurve.push(equity);
     if (equityCurve.length >= 2) {
       const prev = equityCurve[equityCurve.length - 2];
@@ -221,9 +221,12 @@ function runBacktest(config) {
     const fillPrice  = slipResult.fillPrice;
     const tx         = txCosts.computeCosts({ side: 'SELL', price: fillPrice, quantity: position.qty });
     const proceeds   = position.qty * fillPrice - tx.totalCost;
-    const cost       = position.qty * position.entryPrice;
+    const cost       = position.totalEntry;
     const pnl        = proceeds - cost;
     capital += proceeds;
+    const previous = equityCurve.at(-2);
+    equityCurve[equityCurve.length - 1] = capital;
+    dailyReturns[dailyReturns.length - 1] = previous > 0 ? (capital - previous) / previous : 0;
     trades.push({
       symbol,
       side: 'BUY', entryDate: position.entryDate, entryPrice: position.entryPrice,

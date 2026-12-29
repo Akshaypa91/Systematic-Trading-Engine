@@ -1,3 +1,5 @@
+import DeskHeader from '../components/DeskHeader';
+import { ReviewState, Metric } from '../components/ReviewPanel';
 // src/pages/Diagnostics.jsx — Developer market-data diagnostics
 // WebSocket status, tick rate, latency, subscribed symbols, last tick,
 // reconnect count, and the currently-active data provider. Polls the backend
@@ -6,11 +8,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import AppShell from '../components/AppShell';
 import { liveAPI } from '../services/api';
 import { useWS } from '../context/WSContext';
-import { Activity, Radio, Gauge, RefreshCw, Wifi, WifiOff, Info, AlertTriangle } from 'lucide-react';
+import { Activity, Radio, Gauge, Info, AlertTriangle } from 'lucide-react';
 
 const PROVIDER_LABEL = {
   UPSTOX_WS: 'Upstox WebSocket (streaming)',
-  UPSTOX_REST: 'Upstox REST poller (live)',
+  UPSTOX_REST: 'Upstox REST polling',
   'UPSTOX/FALLBACK': 'Upstox (on-demand REST)',
   NONE: 'No live feed — delayed closes only',
   SIM: 'Simulated (ALLOW_SIM_PRICES is on)',
@@ -24,27 +26,22 @@ function fmtUptime(s) {
   return `${m}m ${s % 60}s`;
 }
 
-function Metric({ label, value, color, mono = true }) {
-  return (
-    <div className="card" style={{ padding: 14, flex: 1, minWidth: 150 }}>
-      <div style={{ fontSize: 9.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 20, fontWeight: 700, color: color || 'var(--text-primary)', fontFamily: mono ? 'var(--font-mono)' : 'inherit' }}>{value}</div>
-    </div>
-  );
-}
-
 export default function Diagnostics() {
   const { status: wsClientStatus } = useWS();
   const [diag, setDiag] = useState(null);
   const [latency, setLatency] = useState(null);
 
+  const [failed, setFailed] = useState(false);
+  const [updated, setUpdated] = useState(null);
   const load = useCallback(async () => {
     const t0 = performance.now();
     try {
       const res = await liveAPI.diagnostics();
       setLatency(Math.round(performance.now() - t0));
       setDiag(res.data);
-    } catch { /* leave last */ }
+      setFailed(false);
+      setUpdated(new Date());
+    } catch { setFailed(true); }
   }, []);
 
   const ref = useRef();
@@ -74,23 +71,19 @@ export default function Diagnostics() {
   return (
     <AppShell>
       <main className="page-content">
-        <div style={{ maxWidth: 1100 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-            <Activity size={18} style={{ color: 'var(--cyan)' }} />
-            <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Market Data Diagnostics</h1>
-            <button onClick={load} className="ws-pill" style={{ marginLeft: 'auto', cursor: 'pointer' }}><RefreshCw size={11} /> Refresh</button>
-          </div>
-          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 16 }}>Live WebSocket diagnostics · 5s poll</p>
-
-          {/* Provider banner */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderRadius: 10, marginBottom: 16,
-            background: `color-mix(in srgb, ${connected ? 'var(--green)' : isFallback ? 'var(--amber)' : 'var(--text-muted)'} 8%, transparent)`,
-            border: `1px solid color-mix(in srgb, ${connected ? 'var(--green)' : isFallback ? 'var(--amber)' : 'var(--border)'} 30%, transparent)` }}>
-            {connected ? <Wifi size={16} style={{ color: 'var(--green)' }} /> : <WifiOff size={16} style={{ color: 'var(--amber)' }} />}
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-              Provider: {PROVIDER_LABEL[provider] || provider}
-            </span>
-            {isFallback && <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, color: 'var(--amber)', fontFamily: 'var(--font-mono)' }}>⚠ FALLBACK MARKET DATA</span>}
+        <div className="diagnostic-report">
+          <DeskHeader icon={Activity} title="Market Data Diagnostics" subtitle="Connection status · checks every 5 seconds" refresh={load}>
+            {updated && <span className="review-time">Last response {updated.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })} IST</span>}
+          </DeskHeader>
+          {failed && <div className="journal-error" role="alert">Diagnostics unavailable. {diag && 'Showing the last response.'}</div>}
+          {!diag && !failed && <ReviewState loading title="Checking connections…" />}
+          {diag && <>
+          <div className="card review-provider">
+            <Radio size={18} aria-hidden="true" />
+            <div><strong>{PROVIDER_LABEL[provider] || provider}</strong>
+              {wsDisabled && <p>Provider WebSocket disabled in settings.</p>}
+            </div>
+            {isFallback && <span>Fallback</span>}
           </div>
 
           {/* Host restarts silently reset in-memory state and stop the OMS loop —
@@ -106,30 +99,16 @@ export default function Diagnostics() {
             </div>
           )}
 
-          {/* The WS ships off by default — explain rather than look broken. */}
-          {wsDisabled && (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 9, marginBottom: 16,
-              background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
-              <Info size={13} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 2 }} />
-              <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                The Upstox streaming WebSocket is <b>intentionally disabled</b> (<code style={{ fontFamily: 'var(--font-mono)' }}>UPSTOX_WS_ENABLED</code> is not
-                set), so prices come from the REST poller — this is the expected, working configuration.
-                Enable the flag only after verifying a live tick. See TRADING.md.
-              </span>
-            </div>
-          )}
-
-          {/* Metrics grid */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-            <Metric label="WS (backend→Upstox)" value={wsLabel} color={wsColor} />
-            <Metric label="WS (browser→backend)" value={wsClientStatus === 'connected' ? 'CONNECTED' : wsClientStatus.toUpperCase()} color={wsClientStatus === 'connected' ? 'var(--green)' : 'var(--amber)'} />
+          <dl className="card review-metrics">
+            <Metric label="Provider socket" value={wsLabel} color={wsColor} />
+            <Metric label="Browser socket" value={wsClientStatus === 'connected' ? 'CONNECTED' : wsClientStatus.toUpperCase()} color={wsClientStatus === 'connected' ? 'var(--green)' : 'var(--amber)'} />
             <Metric label={`Tick Rate (${feedName})`} value={`${feed.tickRate ?? 0}/s`} color="var(--cyan)" />
             <Metric label="Total Ticks" value={(feed.tickCount ?? 0).toLocaleString('en-IN')} />
             <Metric label="Latency (API)" value={latency != null ? `${latency} ms` : '—'} />
             <Metric label="Reconnects" value={ws.reconnectCount ?? 0} color={ws.reconnectCount ? 'var(--amber)' : 'var(--text-primary)'} />
             <Metric label="Subscribed" value={restActive ? (rest.subscribed?.length ?? 0) : (ws.subscribedCount ?? 0)} />
             <Metric label="Cached Prices" value={feed.cachedPrices ?? 0} />
-          </div>
+          </dl>
 
           {/* Measured reaction budget — the honest answer to "how fast are we?" */}
           {diag?.latency?.reaction && (
@@ -150,7 +129,7 @@ export default function Diagnostics() {
                   ['TOTAL REACTION', diag.latency.reaction.totalMs],
                 ].map(([label, ms], i) => (
                   <div key={label} style={{ flex: 1, minWidth: 130 }}>
-                    <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>{label}</div>
+                    <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>{label}</div>
                     <div style={{ fontSize: i === 3 ? 19 : 15, fontWeight: 700, fontFamily: 'var(--font-mono)',
                       color: i === 3 ? 'var(--amber)' : 'var(--text-primary)' }}>
                       {ms == null ? '—' : `${ms} ms`}
@@ -171,7 +150,7 @@ export default function Diagnostics() {
           )}
 
           {/* Detail */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12 }}>
             <div className="card" style={{ padding: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                 <Radio size={13} style={{ color: 'var(--cyan)' }} />
@@ -248,6 +227,7 @@ export default function Diagnostics() {
               </div>
             )}
           </div>
+          </>}
         </div>
       </main>
     </AppShell>

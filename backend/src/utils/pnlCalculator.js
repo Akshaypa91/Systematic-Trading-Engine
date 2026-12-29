@@ -74,11 +74,10 @@ function enrichPositionsWithPnL(positions, priceMap) {
  * @param {Object} enrichedPositions - output of enrichPositionsWithPnL
  * @param {number} capital           - available cash
  * @param {number} initialCapital    - starting capital
- * @param {Array}  trades            - trade history for realized PnL
  * @returns {{ unrealizedPnL, realizedPnL, totalPnL, totalPnLPct,
  *             totalValue, positionsValue }}
  */
-function calcPortfolioSummary(enrichedPositions, capital, initialCapital, trades) {
+function calcPortfolioSummary(enrichedPositions, capital, initialCapital) {
   const posEntries    = Object.values(enrichedPositions);
   const positionsValue = parseFloat(
     posEntries.reduce((s, p) => s + (p.currentValue ?? p.costBasis), 0).toFixed(2)
@@ -88,9 +87,10 @@ function calcPortfolioSummary(enrichedPositions, capital, initialCapital, trades
     posEntries.reduce((s, p) => s + (p.pnl ?? 0), 0).toFixed(2)
   );
 
-  const realizedPnL   = calcRealizedPnL(trades);
-  const totalPnL      = parseFloat((unrealizedPnL + realizedPnL).toFixed(2));
-  const totalValue    = parseFloat((capital + positionsValue).toFixed(2));
+  // The trade feed is paginated. Cash already includes all settled trades.
+  const totalValue = Number((capital + positionsValue).toFixed(2));
+  const totalPnL = Number((totalValue - initialCapital).toFixed(2));
+  const realizedPnL = Number((totalPnL - unrealizedPnL).toFixed(2));
 
   const totalPnLPct   = initialCapital > 0
     ? parseFloat(((totalPnL / initialCapital) * 100).toFixed(2))

@@ -22,7 +22,7 @@ const logger    = require('../config/logger');
 async function fetchPrice(symbol) {
   const marketDataService = require('../services/marketDataService');
   const result = await marketDataService.getLivePrice(symbol);
-  return { price: result.price, source: result.source };
+  return { price: result.price, source: result.source, stale: result.stale };
 }
 
 // ── POST /api/trade/order ─────────────────────────────────────────────────────
@@ -194,6 +194,10 @@ async function placeManualOrder(req, res) {
       // Fetch from marketDataService (API → simulation fallback)
       try {
         const result = await fetchPrice(sym);
+        if (result.stale || !(result.price > 0) || !Number.isFinite(+result.price) ||
+            ['SIM', 'UNAVAILABLE', 'LAST_CLOSE', 'STALE'].includes(result.source)) {
+          return res.status(503).json({ success: false, error: 'Fresh quote unavailable. Paper order skipped.' });
+        }
         price  = result.price;
         source = result.source;
         logger.info(`[TradeCtrl] Fetched price: ${sym} = ₹${price} (${source})`);

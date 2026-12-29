@@ -41,11 +41,17 @@ export function useGlobalShortcuts({ onOpenHelp, navigate }) {
 
   useEffect(() => {
     function handler(e) {
+      if (e.defaultPrevented || e.isComposing || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
+        pendingG.current = false;
+        clearTimeout(timerRef.current);
+        return;
+      }
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === '?') {
+        pendingG.current = false;
         e.preventDefault();
         onOpenHelp?.();
         return;

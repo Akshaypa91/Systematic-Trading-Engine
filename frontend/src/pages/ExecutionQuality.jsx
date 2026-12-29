@@ -1,3 +1,5 @@
+import DeskHeader from '../components/DeskHeader';
+import { ReviewState, Metric } from '../components/ReviewPanel';
 // src/pages/ExecutionQuality.jsx
 // Surfaces the backend execution-quality analytics (slippage vs expected price)
 // and the measured slippage estimate that can feed the backtester. Read-only.
@@ -5,22 +7,12 @@ import { useState, useEffect, useCallback } from 'react';
 import AppShell from '../components/AppShell';
 import { liveAPI } from '../services/api';
 import { useTradingMode } from '../context/TradingModeContext';
-import { Gauge, RefreshCw, TrendingDown, ShieldOff, Info, Loader2 } from 'lucide-react';
+import { Gauge, FileText, ShieldOff, Info, Loader2 } from 'lucide-react';
 
 const bps   = (v) => v == null ? '—' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)} bps`;
 const money = (v) => v == null ? '—' : `${v >= 0 ? '+' : ''}₹${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 // Cost convention: positive bps = adverse (bad) → red; negative = price improvement → green.
 const costColor = (v) => v > 0 ? 'var(--red)' : v < 0 ? 'var(--green)' : 'var(--text-secondary)';
-
-function Metric({ label, value, color, hint }) {
-  return (
-    <div className="card" style={{ padding: 14, flex: 1, minWidth: 150 }}>
-      <div style={{ fontSize: 9.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 20, fontWeight: 700, color: color || 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{value}</div>
-      {hint && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--font-mono)' }}>{hint}</div>}
-    </div>
-  );
-}
 
 export default function ExecutionQuality() {
   const { brokerLinked } = useTradingMode();
@@ -48,17 +40,8 @@ export default function ExecutionQuality() {
   return (
     <AppShell>
       <main className="page-content">
-        <div style={{ maxWidth: 1100 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-            <Gauge size={18} style={{ color: 'var(--cyan)' }} />
-            <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Execution Quality</h1>
-            <button onClick={load} className="ws-pill" style={{ marginLeft: 'auto', cursor: 'pointer' }} aria-label="Refresh">
-              <RefreshCw size={11} className={loading ? 'animate-spin' : ''} /> Refresh
-            </button>
-          </div>
-          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 16 }}>
-            Slippage vs expected price on filled live orders · lower is better
-          </p>
+        <div>
+          <DeskHeader icon={Gauge} title="Execution Quality" subtitle="Historical fills and price differences" refresh={load} busy={loading} />
 
           {!brokerLinked && (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderRadius: 10, marginBottom: 16, background: 'color-mix(in srgb, var(--amber) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--amber) 24%, transparent)' }}>
@@ -67,14 +50,10 @@ export default function ExecutionQuality() {
             </div>
           )}
 
-          {err && (
-            <div style={{ padding: '12px 16px', borderRadius: 10, marginBottom: 16, fontSize: 12, color: 'var(--red)', background: 'color-mix(in srgb, var(--red) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--red) 24%, transparent)' }}>{err}</div>
-          )}
+          {err && <div role="alert" className="journal-error">{err}</div>}
 
-          {loading && !data ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 40, justifyContent: 'center', color: 'var(--text-muted)' }}>
-              <Loader2 size={18} className="animate-spin" /> <span style={{ fontSize: 12 }}>Loading execution quality…</span>
-            </div>
+          {err && !data ? null : loading && !data ? (
+            <ReviewState loading title="Loading report…" />
           ) : s.schemaReady === false ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '48px 24px' }}>
               <Info size={24} style={{ color: 'var(--amber)', opacity: 0.8 }} />
@@ -88,30 +67,28 @@ export default function ExecutionQuality() {
               </span>
             </div>
           ) : !hasData ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '48px 24px', color: 'var(--text-muted)' }}>
-              <TrendingDown size={26} style={{ opacity: 0.3 }} />
-              <span style={{ fontSize: 13, fontWeight: 600 }}>
-                {s.totalOrders > 0 ? `${s.totalOrders} order${s.totalOrders === 1 ? '' : 's'} placed — none filled yet` : 'No filled orders yet'}
-              </span>
-              <span className="font-mono" style={{ fontSize: 11, textAlign: 'center', maxWidth: 400, lineHeight: 1.7 }}>
-                {s.totalOrders > 0
-                  ? 'Slippage is measured on fills. Orders that are still pending, cancelled or rejected have no fill price to compare against.'
-                  : 'Once live orders fill, this page shows how far each fill drifted from the price you expected — your real trading cost.'}
-              </span>
-              <span className="font-mono" style={{ fontSize: 10.5, color: 'var(--text-dim)', marginTop: 2 }}>
-                Sandbox fills count too — you don't need real money to populate this.
-              </span>
-            </div>
+            <section aria-label="Report summary">
+              <dl className="card review-metrics">
+                <Metric label="Orders recorded" value={s.totalOrders ?? '—'} />
+                <Metric label="Comparable fills" value={s.count ?? '—'} />
+                <Metric label="Average slippage" value="—" />
+                <Metric label="Median slippage" value="—" />
+              </dl>
+              <ReviewState icon={FileText} title="No comparable fills">
+                This report needs both an expected price and a recorded fill price.
+                A dash indicates an unavailable measurement.
+              </ReviewState>
+            </section>
           ) : (
             <>
               {/* Summary metrics */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+              <dl className="card review-metrics review-five">
                 <Metric label="Avg Slippage" value={bps(s.avgSlippageBps)} color={costColor(s.avgSlippageBps)} hint={`${s.count} fill${s.count === 1 ? '' : 's'}`} />
                 <Metric label="Median" value={bps(s.medianSlippageBps)} color={costColor(s.medianSlippageBps)} />
                 <Metric label="Worst" value={bps(s.worstSlippageBps)} color={costColor(s.worstSlippageBps)} />
                 <Metric label="Favorable Rate" value={`${((s.favorableRate || 0) * 100).toFixed(0)}%`} color={s.favorableRate >= 0.5 ? 'var(--green)' : 'var(--amber)'} hint="price improvement" />
                 <Metric label="Total Slippage Cost" value={money(s.totalSlippageCost)} color={costColor(s.totalSlippageCost)} />
-              </div>
+              </dl>
 
               {/* Backtest feedback callout */}
               {suggestedBps != null && (

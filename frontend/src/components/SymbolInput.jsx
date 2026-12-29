@@ -35,7 +35,7 @@ function Mark({ text, q }) {
  * chosen" indistinguishable. A caller that added a chip on change therefore
  * added one per keystroke: typing TATASTEEL produced TAT, TATA, TATAS…
  */
-export default function SymbolInput({ value, onChange, onSelect, placeholder = 'e.g. RELIANCE', disabled }) {
+export default function SymbolInput({ id, value, onChange, onSelect, placeholder = 'e.g. RELIANCE', disabled }) {
   const [open,      setOpen]      = useState(false);
   const [items,     setItems]     = useState([]);
   const [activeIdx, setActive]    = useState(-1);
@@ -67,8 +67,8 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
     setItems(local);
     setOpen(true);          // open even when empty so the "no match" hint shows
     setActive(-1);
-    if (!q) return;
     const myReq = ++reqRef.current;
+    if (!q) { setFetching(false); return; }
     debRef.current = setTimeout(async () => {
       setFetching(true);
       const api = await searchSymbolsApi(q);
@@ -81,6 +81,9 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
   // The ONLY path that means "the user chose this". Everything here came from
   // the instrument master, so it is a real listed symbol by construction.
   function pick(sym) {
+    clearTimeout(debRef.current);
+    reqRef.current += 1;
+    setFetching(false);
     const up = String(sym).toUpperCase();
     if (onSelect) onSelect(up); else onChange(up);
     setOpen(false);
@@ -103,7 +106,7 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
       <div style={{ position: 'relative' }}>
         <Search size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
         <input
-          ref={inputRef}
+          ref={inputRef} id={id}
           className="input"
           value={value}
           disabled={disabled}
@@ -118,7 +121,7 @@ export default function SymbolInput({ value, onChange, onSelect, placeholder = '
           }}
           onKeyDown={onKeyDown}
           autoComplete="off" spellCheck={false}
-          role="combobox" aria-expanded={open} aria-autocomplete="list"
+          role="combobox" aria-label={placeholder} aria-expanded={open} aria-autocomplete="list"
           style={{ width: '100%', paddingLeft: 28, paddingRight: value ? 46 : 26, textTransform: 'uppercase' }}
         />
         {value && !disabled && (

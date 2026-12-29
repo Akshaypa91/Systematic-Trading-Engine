@@ -1,14 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { signalSource } from '../utils/research.mjs';
 import AppShell from '../components/AppShell';
 import { useWS } from '../context/WSContext';
 import { simAPI } from '../services/api';
+import DeskHeader from '../components/DeskHeader';
+import DataTable from '../components/ui/DataTable';
+import { inr, price, colorOf } from '../utils/format';
 import SignalCard from '../components/SignalCard';
 import LiveEquityChart from '../components/LiveEquityChart';
 import Toast from '../components/Toast';
 import {
-  DollarSign, TrendingUp, Activity, BarChart2,
-  Play, Square, RefreshCw, Shield, Zap,
-  Clock, AlertCircle, ArrowUpRight, ArrowDownRight
+  IndianRupee, TrendingUp, Activity, BarChart2,
+  Play, Square, Shield, Zap,
+  AlertCircle, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 
 // ── Safe number helpers ───────────────────────────────────────────────────────
@@ -19,9 +23,10 @@ const pct = (v, dec = 2) => `${n(v) >= 0 ? '+' : ''}${n(v).toFixed(dec)}%`;
 // ── Data source badge ─────────────────────────────────────────────────────────
 function SourceBadge({ source }) {
   const cfg = {
-    LIVE_UPSTOX: { label: 'LIVE', dot: 'var(--green)',  bg: 'color-mix(in srgb, var(--green) 8%, transparent)' },
+    LIVE: { label: 'Market quotes', dot: 'var(--green)',  bg: 'color-mix(in srgb, var(--green) 8%, transparent)' },
     LIVE_NSE:    { label: 'NSE',  dot: 'var(--amber)',  bg: 'color-mix(in srgb, var(--amber) 8%, transparent)' },
-    SIM:         { label: 'SIM',  dot: 'var(--text-muted)', bg: 'var(--bg-elevated)' },
+    SESSION_CLOSED: {label:'Session closed',dot:'var(--text-secondary)',bg:'var(--bg-elevated)'},
+    SIM:         { label: 'Simulated quotes',  dot: 'var(--text-muted)', bg: 'var(--bg-elevated)' },
   }[source] || { label: source || 'SIM', dot: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
 
   return (
@@ -66,23 +71,23 @@ function StatCard({ label, value, sub, color, Icon, delay = 0, loading = false }
 
 // ── Signal mix bar ────────────────────────────────────────────────────────────
 function SignalMixBar({ signals }) {
-  const safe  = Array.isArray(signals) ? signals : [];
+  const safe = signals.filter(s=>['BUY','SELL','HOLD'].includes(s?.signal));
   const buy   = safe.filter(s => s?.signal === 'BUY').length;
   const sell  = safe.filter(s => s?.signal === 'SELL').length;
   const hold  = safe.length - buy - sell;
   const total = safe.length || 1;
   return (
-    <div className="card" style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
+    <div className="card signal-mix" style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
       <span className="section-label" style={{ flexShrink: 0 }}>Signal Mix</span>
       <div style={{ flex: 1, height: 6, borderRadius: 99, background: 'var(--bg-elevated)', overflow: 'hidden', display: 'flex' }}>
         <div style={{ width: `${(buy / total) * 100}%`, background: 'var(--green)', transition: 'width 0.5s', height: '100%' }} />
         <div style={{ width: `${(sell / total) * 100}%`, background: 'var(--red)', transition: 'width 0.5s', height: '100%' }} />
-        <div style={{ flex: 1, background: 'var(--amber)', height: '100%', opacity: 0.6 }} />
+        <div style={{ flex: 1, background: hold ? 'var(--amber)' : 'transparent', height: '100%', opacity: 0.6 }} />
       </div>
       <div className="flex gap-4 font-mono" style={{ fontSize: 11, flexShrink: 0 }}>
-        <span style={{ color: 'var(--green)' }}>▲ {buy}</span>
-        <span style={{ color: 'var(--red)' }}>▼ {sell}</span>
-        <span style={{ color: 'var(--amber)' }}>— {hold}</span>
+        <span style={{ color: 'var(--green)' }}>Buy {buy}</span>
+        <span style={{ color: 'var(--red)' }}>Sell {sell}</span>
+        <span style={{ color: 'var(--amber)' }}>Hold {hold}</span>
       </div>
     </div>
   );
@@ -119,7 +124,7 @@ function PositionRow({ sym, pos }) {
           {known ? (
             <>
               <Icon size={12} />
-              {pnl >= 0 ? '+' : ''}₹{Math.abs(pnl).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              {pnl >= 0 ? '+' : '−'}₹{Math.abs(pnl).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               <span style={{ fontSize: 10, opacity: 0.7 }}>({pnlPct}%)</span>
             </>
           ) : (
@@ -139,161 +144,76 @@ function PositionRow({ sym, pos }) {
   );
 }
 
-// ── Paper trade row ───────────────────────────────────────────────────────────
-const hhmm = (ts) => ts ? new Date(ts).toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '—';
-function holdLabel(ms) {
-  if (!ms || ms < 0) return '—';
-  const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
-}
+const fillColumns = [
+  {key:'symbol',label:'Stock'},
+  {key:'action',label:'Side'},
+  {key:'qty',label:'Qty',align:'right'},
+  {key:'price',label:'Fill price',align:'right',render:r=>price(r.price)},
+  {key:'pnl',label:'P&L',align:'right',render:r=><span style={{color:colorOf(r.pnl)}}>{r.pnl == null?'—':inr(r.pnl,{sign:true,decimals:2})}</span>},
+  {key:'executedAt',label:'Filled (IST)',render:r=>new Date(r.executedAt).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})},
+  {key:'priceSource',label:'Source'},
+];
 
-function PaperTradeRow({ t, isNew }) {
-  if (!t) return null;
-  const pnl      = n(t.pnl);
-  const green    = pnl >= 0;
-  const reasonBg = t.reason === 'STOP_LOSS'   ? 'color-mix(in srgb, var(--red) 10%, transparent)'
-                 : t.reason === 'TAKE_PROFIT' ? 'color-mix(in srgb, var(--green) 10%, transparent)'
-                 :                              'var(--bg-elevated)';
-  return (
-    <tr className={`trade-row ${isNew ? 'trade-flash' : ''}`} style={{ borderBottom: '1px solid color-mix(in srgb, var(--border) 60%, transparent)' }}>
-      <td style={{ padding: '9px 12px', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{t.symbol}</td>
-      <td style={{ padding: '9px 12px' }}>
-        <span className={`badge ${t.side === 'BUY' ? 'badge-buy' : 'badge-sell'}`} style={{ fontSize: 10 }}>{t.side}</span>
-      </td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{t.qty ?? '—'}</td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-        ₹{n(t.entryPrice) > 0 ? n(t.entryPrice).toLocaleString('en-IN') : '—'}
-      </td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-        ₹{n(t.price) > 0 ? n(t.price).toLocaleString('en-IN') : '—'}
-      </td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-        {hhmm(t.entryTime)} → {hhmm(t.ts)}
-      </td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-        {holdLabel(t.holdMs)}
-      </td>
-      <td style={{ padding: '9px 12px', fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: green ? 'var(--green)' : 'var(--red)' }}>
-        {t.pnl != null ? `${green ? '+' : ''}₹${Math.abs(pnl).toFixed(0)}` : '—'}
-        {t.pnlPct != null && <span style={{ fontSize: 9.5, opacity: 0.7 }}> ({t.pnlPct > 0 ? '+' : ''}{t.pnlPct}%)</span>}
-      </td>
-      <td style={{ padding: '9px 12px' }}>
-        <span className="font-mono" style={{ fontSize: 10, padding: '2px 7px', borderRadius: 5, background: reasonBg, color: 'var(--text-secondary)' }}>
-          {t.reason || 'SIGNAL'}
-        </span>
-      </td>
-    </tr>
-  );
-}
-
-// ── Main page ─────────────────────────────────────────────────────────────────
 export default function LiveTrading() {
-  const { signals: wsSigs, portfolio: wsPort, trades: wsTrades, lastTick, newTrade, status } = useWS();
+  const { signals: wsSigs, lastTick, status } = useWS();
+  const [equityData,setEquityData] = useState([]);
+  const [portfolio,setPortfolio] = useState(null);
+  const [running,setRunning] = useState(null);
+  const [loading,setLoading] = useState(false);
+  const [portLoading,setPortLoading] = useState(true);
+  const [filter,setFilter] = useState('ALL');
+  const [toast,setToast] = useState(null);
+  const [error,setError] = useState('');
+  const [snapshot,setSnapshot] = useState([]);
+  const inFlight = useRef(false);
+  const showToast = (msg,type='info') => setToast({msg,type});
+  const trades = portfolio?.trades || [];
+  const signals = (status === 'connected' && wsSigs?.length && running ? wsSigs : snapshot)
+    .map(s=>({...s,source:!running && s.source==='LIVE' ? 'STALE' : signalSource(s)}));
+  const sources = new Set(signals.map(s=>s.source));
+  const dataSource = sources.size > 1 ? 'Mixed quotes' : signals[0]?.source || 'Awaiting data';
 
-  const [equityData,  setEquityData]  = useState([]);
-  const [localTrades, setLocalTrades] = useState([]);
-  const [localPort,   setLocalPort]   = useState(null);
-  const [running,     setRunning]     = useState(false);
-  const [loading,     setLoading]     = useState(false);
-  const [portLoading, setPortLoading] = useState(true);
-  const [filter,      setFilter]      = useState('ALL');
-  const [toast,       setToast]       = useState(null);
-  const [newTradeId,  setNewTradeId]  = useState(null);
-  const [dataSource,  setDataSource]  = useState('SIM');
-
-  const equityRef = useRef([]);
-  const pollRef   = useRef(null);
-
-  const showToast = (msg, type = 'info') => setToast({ msg, type });
-
-  // WS data takes priority, fall back to REST
-  const portfolio = wsPort || localPort;
-  const trades    = (wsTrades?.length > 0 ? wsTrades : localTrades) ?? [];
-  const signals   = Array.isArray(wsSigs) ? wsSigs : [];
-
-  // Track dominant data source from signals
-  useEffect(() => {
-    if (!signals.length) return;
-    const live = signals.filter(s => s?.source === 'LIVE').length;
-    setDataSource(live > signals.length / 2 ? 'LIVE_UPSTOX' : 'SIM');
-  }, [signals]);
-
-  // Flash new trade
-  useEffect(() => {
-    if (!newTrade) return;
-    setNewTradeId(newTrade.id);
-    const t = setTimeout(() => setNewTradeId(null), 1200);
-    return () => clearTimeout(t);
-  }, [newTrade]);
-
-  // REST fallback
+  // The signal engine has a separate in-memory book. Only the DB portfolio
+  // supplies account balances, fills and equity samples for this screen.
   const fetchREST = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
-      const [portRes, tradesRes, equityRes, statusRes] = await Promise.allSettled([
-        simAPI.getPortfolio(),
-        simAPI.getTrades(50),
-        simAPI.getEquity(),
-        simAPI.getStatus(),
-      ]);
-
-      if (portRes.status === 'fulfilled') {
-        const d = portRes.value?.data?.data;
-        if (d) setLocalPort(d);
+      const [port, feed] = await Promise.allSettled([simAPI.getPortfolio(), simAPI.getSignals()]);
+      if (feed.status === 'fulfilled') {
+        setSnapshot(feed.value.data.signals || []);
+        setRunning(feed.value.data.status?.running ?? null);
+      } else setRunning(null);
+      if (port.status !== 'fulfilled') throw new Error('Portfolio sync failed. Displayed values may be stale.');
+      const data = port.value.data.data;
+      setPortfolio(data?.initialized ? data : null);
+      if (!data?.initialized) {
+        setEquityData([]);
+        setError('Set starting capital in Trade to track your paper account.');
+        return;
       }
-      if (tradesRes.status === 'fulfilled') {
-        setLocalTrades(tradesRes.value?.data?.data ?? []);
-      }
-      if (equityRes.status === 'fulfilled') {
-        const raw  = equityRes.value?.data?.data ?? [];
-        const step = Math.max(1, Math.floor(raw.length / 150));
-        const pts  = raw
-          .filter((_, i) => i % step === 0 || i === raw.length - 1)
-          .map(p => ({
-            t:      new Date(p.t).toLocaleTimeString('en-IN', { hour12: false }),
-            equity: parseFloat((n(p.equity) / 1000).toFixed(2)),
-          }));
-        equityRef.current = pts;
-        setEquityData([...pts]);
-      }
-      if (statusRes.status === 'fulfilled') {
-        setRunning(statusRes.value?.data?.engine?.running ?? false);
-      }
-    } catch (_) {
-      // non-fatal
+      const curve = await simAPI.getEquity();
+      const samples = curve.data.data || [];
+      const step = Math.max(1, Math.ceil(samples.length/150));
+      setEquityData(samples.filter((_,i)=>i%step===0 || i===samples.length-1).map(p=>({
+        t:new Date(p.t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'}),
+        equity:Number(p.equity)/1000,
+      })));
+      setError(data.historyAvailable === false ? 'Trade history unavailable.' :
+        feed.status === 'rejected' ? 'Signal feed unavailable.' : '');
+    } catch (err) {
+      setError(err.response ? 'Equity history unavailable.' : err.message);
     } finally {
+      inFlight.current = false;
       setPortLoading(false);
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(()=>{
     fetchREST();
-  }, [fetchREST]);
-
-  // Poll equity curve every 5s
-  useEffect(() => {
-    pollRef.current = setInterval(() => {
-      simAPI.getEquity().then(r => {
-        const raw  = r?.data?.data ?? [];
-        const step = Math.max(1, Math.floor(raw.length / 150));
-        const pts  = raw
-          .filter((_, i) => i % step === 0 || i === raw.length - 1)
-          .map(p => ({
-            t:      new Date(p.t).toLocaleTimeString('en-IN', { hour12: false }),
-            equity: parseFloat((n(p.equity) / 1000).toFixed(2)),
-          }));
-        setEquityData([...pts]);
-      }).catch(() => {});
-    }, 5000);
-    return () => clearInterval(pollRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (status === 'connected') fetchREST();
-  }, [status, fetchREST]);
+    const id = setInterval(fetchREST, 10000);
+    return ()=>clearInterval(id);
+  },[fetchREST]);
 
   async function handleStart() {
     setLoading(true);
@@ -332,71 +252,39 @@ export default function LiveTrading() {
   const openPosCount   = Object.keys(positionsObj).length;
   const retColor       = totalReturn >= 0 ? 'var(--green)' : 'var(--red)';
 
-  const winTrades      = trades.filter(t => n(t?.pnl) > 0).length;
-  const winRate        = trades.length ? ((winTrades / trades.length) * 100).toFixed(0) : null;
+  const closed = trades.filter(t=>t.action === 'SELL' && t.pnl != null);
+  const winTrades = closed.filter(t=>n(t.pnl)>0).length;
+  const losses = closed.filter(t=>n(t.pnl)<0).length;
+  const winRate        = closed.length ? ((winTrades / closed.length) * 100).toFixed(0) : null;
   const filteredSig    = filter === 'ALL' ? signals : signals.filter(s => s?.signal === filter);
   const openPositions  = Object.entries(positionsObj);
 
   return (
     <AppShell>
-      <main className="page-content">
+      <main className="page-content paper-desk">
         {/* ── Header ─────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between ui-wrap" style={{ marginBottom: 24, gap: 12 }}>
-          <div>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-              Paper Trading Engine
-            </h1>
-            <div className="flex items-center gap-3">
-              <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Simulated portfolio · <b style={{ color: 'var(--text-secondary)' }}>no real money</b>
-              </span>
-              <SourceBadge source={dataSource} />
-              {lastTick && (
-                <span className="flex items-center gap-1 font-mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                  <Clock size={9} /> {new Date(lastTick).toLocaleTimeString('en-IN', { hour12: false })}
-                </span>
-              )}
-            </div>
-          </div>
+        <DeskHeader title="Paper engine" icon={Activity} subtitle="Simulated account · no real money" refresh={fetchREST} busy={portLoading}>
+          <SourceBadge source={dataSource}/>
+          <span className="book-note">{running == null ? 'Checking signals' : running ? 'Signals running' : 'Signals stopped'}</span>
+          {lastTick && <span className="book-note">{new Date(lastTick).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'})} IST</span>}
+          {running != null && <button disabled={loading} className="btn btn-ghost" onClick={running?handleStop:handleStart}>
+            {running?<Square size={13}/>:<Play size={13}/>}{running?'Stop signals':'Start signals'}
+          </button>}
+        </DeskHeader>
+        {error && <div className="book-warning" role="status">{error}</div>}
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2" style={{ padding: '6px 12px', borderRadius: 99,
-              background: running ? 'color-mix(in srgb, var(--green) 7%, transparent)' : 'color-mix(in srgb, var(--red) 7%, transparent)',
-              border: `1px solid ${running ? 'color-mix(in srgb, var(--green) 25%, transparent)' : 'color-mix(in srgb, var(--red) 25%, transparent)'}` }}>
-              <span className={`live-dot ${running ? '' : 'stopped'}`} style={{ width: 6, height: 6 }} />
-              <span className="font-mono" style={{ fontSize: 11, fontWeight: 600, color: running ? 'var(--green)' : 'var(--red)' }}>
-                {/* "RUNNING", not "LIVE" — this says the simulation loop is
-                    ticking, and must not be mistaken for real-money LIVE mode. */}
-                {running ? 'RUNNING' : 'STOPPED'}
-              </span>
-            </div>
-
-            {!running ? (
-              <button onClick={handleStart} disabled={loading} className="btn btn-green">
-                {loading ? <RefreshCw size={12} className="animate-spin" /> : <Play size={12} />}
-                Start Engine
-              </button>
-            ) : (
-              <button onClick={handleStop} className="btn btn-red">
-                <Square size={12} /> Stop
-              </button>
-            )}
-
-            <button onClick={fetchREST} className="btn btn-ghost" style={{ padding: '7px 10px' }} title="Refresh">
-              <RefreshCw size={12} />
-            </button>
-          </div>
-        </div>
-
+        {portfolio?.estimatedSymbols?.length > 0 && <div className="book-warning" role="status">
+          Estimated equity and P&amp;L. Fresh quotes unavailable for {portfolio.estimatedSymbols.join(', ')}. The chart shows the last confirmed values.
+        </div>}
         {/* ── Signal mix bar ─────────────────────────────────────────────── */}
         <SignalMixBar signals={signals} />
 
         {/* ── Stats row ──────────────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
+        <div className="paper-stats">
           <StatCard label="Portfolio Equity" color="var(--cyan)" loading={portLoading}
             value={portfolio ? `₹${fmt(equity)}` : '—'}
-            sub={portfolio ? `Initial ₹${(initCap / 1e5).toFixed(0)}L` : ''}
-            Icon={DollarSign} delay={0} />
+            sub={portfolio ? `Initial ${inr(initCap)}` : ''}
+            Icon={IndianRupee} delay={0} />
           <StatCard label="Total Return" color={portfolio ? retColor : 'var(--cyan)'} loading={portLoading}
             value={portfolio ? pct(totalReturn) : '—'}
             sub={portfolio ? `P&L ₹${fmt(totalPnl)}` : ''}
@@ -405,9 +293,9 @@ export default function LiveTrading() {
             value={portfolio ? openPosCount : '—'}
             sub={portfolio ? `Open P&L ₹${fmt(openPnl)}` : ''}
             Icon={Activity} delay={0.10} />
-          <StatCard label="Win Rate" color="var(--purple)"
+          <StatCard label="Recent win rate" color="var(--purple)"
             value={winRate != null ? `${winRate}%` : '—'}
-            sub={`${winTrades}W / ${trades.length - winTrades}L of ${trades.length}`}
+            sub={portfolio?.historyAvailable === false ? 'History unavailable' : closed.length ? `${winTrades} wins · ${losses} losses · ${closed.length} exits` : 'No closed trades'}
             Icon={BarChart2} delay={0.15} />
         </div>
 
@@ -418,8 +306,8 @@ export default function LiveTrading() {
           <div className="card fade-up stagger-1" style={{ padding: 20 }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 16 }}>
               <div>
-                <div className="section-label" style={{ marginBottom: 4 }}>Live Equity Curve</div>
-                <p className="font-mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>Portfolio value in ₹K · paper simulation</p>
+                <div className="section-label" style={{ marginBottom: 4 }}>Paper equity</div>
+                <p className="font-mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>Account value · IST</p>
               </div>
               {equityData.length > 0 && (
                 <span className="font-mono" style={{ fontSize: 10, padding: '2px 8px', borderRadius: 5, background: 'var(--bg-elevated)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
@@ -455,13 +343,13 @@ export default function LiveTrading() {
         </div>
 
         {/* ── Signals + Trades ───────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 16 }}>
           {/* Signals */}
           <div className="card fade-up stagger-3" style={{ padding: 20 }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 16 }}>
               <div className="flex items-center gap-2">
                 <span className="live-dot" style={{ width: 6, height: 6 }} />
-                <span className="section-label">Live Signals</span>
+                <span className="section-label">Signals</span>
                 <span className="font-mono" style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'var(--bg-elevated)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
                   {filteredSig.length}
                 </span>
@@ -487,12 +375,12 @@ export default function LiveTrading() {
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: 8 }}>
                 <AlertCircle size={22} style={{ color: 'var(--text-muted)', opacity: 0.3 }} />
                 <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {running ? 'Generating signals…' : 'Start the engine'}
+                  {running ? 'Waiting for matching signals…' : 'Start the engine'}
                 </p>
               </div>
             ) : (
               <div className="scroll-y" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8, overflowY: 'auto', maxHeight: 400 }}>
-                {filteredSig.map(s => s && <SignalCard key={s.symbol} signal={s} />)}
+                {filteredSig.map(s => s && <SignalCard key={s.symbol} signal={s} onTrade={fetchREST} />)}
               </div>
             )}
           </div>
@@ -502,11 +390,11 @@ export default function LiveTrading() {
             <div className="flex items-center justify-between" style={{ marginBottom: 16 }}>
               <div className="flex items-center gap-2">
                 <Activity size={13} style={{ color: 'var(--text-muted)' }} />
-                <span className="section-label">Paper Trade History</span>
+                <span className="section-label">Recent paper fills</span>
               </div>
               <div className="flex items-center gap-2 font-mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                 {trades.length > 0 && (
-                  <><span style={{ color: 'var(--green)' }}>{winTrades}W</span>/<span style={{ color: 'var(--red)' }}>{trades.length - winTrades}L</span></>
+                  <><span style={{ color: 'var(--green)' }}>{winTrades}W</span>/<span style={{ color: 'var(--red)' }}>{losses}L</span></>
                 )}
                 <span style={{ padding: '2px 8px', borderRadius: 5, background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>{trades.length}</span>
               </div>
@@ -515,23 +403,10 @@ export default function LiveTrading() {
             {trades.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: 8 }}>
                 <Zap size={22} style={{ color: 'var(--text-muted)', opacity: 0.3 }} />
-                <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Trades will appear here</p>
+                <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{portfolio?.historyAvailable === false ? 'History unavailable' : 'No paper fills yet'}</p>
               </div>
             ) : (
-              <div style={{ overflowY: 'auto', maxHeight: 400 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                      {['Symbol', 'Side', 'Qty', 'Entry', 'Exit', 'Open → Close', 'Held', 'P&L', 'Reason'].map(h => (
-                        <th key={h} style={{ padding: '6px 12px', textAlign: 'left', fontSize: 9, fontFamily: 'var(--font-mono)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {trades.map(t => t && <PaperTradeRow key={t.id ?? Math.random()} t={t} isNew={t.id === newTradeId} />)}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable rows={trades} columns={fillColumns} sortable pageSize={10} rowKey={r=>r.id}/>
             )}
           </div>
         </div>

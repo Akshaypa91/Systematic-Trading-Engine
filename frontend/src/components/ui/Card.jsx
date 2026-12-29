@@ -31,9 +31,9 @@ export function CardHeader({ title, sub, action, style }) {
   return (
     <div className="ui-between" style={{ marginBottom: 16, gap: 12, ...style }}>
       <div className="ui-grow">
-        <div className="section-label">{title}</div>
+        <div className="panel-title">{title}</div>
         {sub && (
-          <p className="font-mono" style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>
+          <p className="panel-sub" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
             {sub}
           </p>
         )}

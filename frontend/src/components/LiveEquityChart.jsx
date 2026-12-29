@@ -27,7 +27,7 @@ export default function LiveEquityChart({ data = [], initialCapital = 1000000, h
   if (data.length < 2) return (
     <div style={{ height, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:8 }}>
       <div className="skeleton" style={{ width:160, height:4 }} />
-      <p className="font-mono" style={{ fontSize:10, color:'var(--text-muted)', marginTop:8 }}>Collecting live equity data…</p>
+      <p className="font-mono" style={{ fontSize:10, color:'var(--text-muted)', marginTop:8 }}>Waiting for portfolio samples…</p>
     </div>
   );
 
@@ -65,10 +65,10 @@ export default function LiveEquityChart({ data = [], initialCapital = 1000000, h
           <YAxis domain={[min, max]}
             tick={{ fill:'var(--text-muted)', fontSize:9, fontFamily:'var(--font-mono)' }}
             axisLine={false} tickLine={false}
-            tickFormatter={v => `₹${Math.round(v)}K`} width={64} />
+            tickFormatter={v => `₹${(v/100).toFixed(2)}L`} width={74} />
           <Tooltip content={<Tip />} />
           <ReferenceLine y={initialCapital / 1000} stroke="var(--border-bright)" strokeDasharray="4 4" />
-          <Area type="monotone" dataKey="equity" stroke={stroke} strokeWidth={1.8}
+          <Area type="linear" dataKey="equity" stroke={stroke} strokeWidth={1.8}
             fill="url(#liveGrad)" dot={false} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>

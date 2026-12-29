@@ -1,4 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
+import WatchlistEditor from '../components/WatchlistEditor';
+import { useAuth } from '../context/AuthContext';
+import WorkspaceSwitch from '../components/WorkspaceSwitch';
+import { Link } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { backtestAPI, tradeAPI, signalAPI } from '../services/api';
 import { useWS } from '../context/WSContext';
@@ -7,6 +11,7 @@ import TradesTable from '../components/TradesTable';
 import SignalsPanel from '../components/SignalsPanel';
 import PortfolioHero from '../components/PortfolioHero';
 import OpenPositions from '../components/OpenPositions';
+import { WatchChart } from '../components/MarketChart';
 import MarketWatch from '../components/MarketWatch';
 import AllocationCard from '../components/AllocationCard';
 import BrokerConnectBanner from '../components/BrokerConnectBanner';
@@ -14,11 +19,11 @@ import IndicesStrip from '../components/IndicesStrip';
 import Toast from '../components/Toast';
 import {
   Button, Card, CardHeader, Field, Input, Select, Metric, Chip,
-  EmptyState, PageHeader, Badge,
+  EmptyState, Badge,
 } from '../components/ui';
 import {
   TrendingUp, Activity, Shield, BarChart2,
-  Play, ChevronDown, Clock, Zap, Layers, Radio, LineChart, PieChart,
+  Play, ChevronDown, Clock, Zap, Layers, LineChart, PieChart,
 } from 'lucide-react';
 import { pct } from '../utils/format';
 
@@ -29,6 +34,18 @@ const WATCHLIST     = ['RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ICICIBANK', 'SBIN
 export default function Dashboard() {
   const { portfolio: livePortfolio } = useWS();
 
+  const [investor, setInvestor] = useState(false);
+  const { user } = useAuth();
+  const watchKey = 'systra.watchlist.' + (user?.id ?? user?.email ?? 'local');
+  const [symbols, setSymbols] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(watchKey));
+      if (Array.isArray(list) && list.length && list.length <= 20 &&
+          list.every(s => typeof s === 'string' && s.length)) return list;
+    } catch { /* Use defaults if local storage is unavailable. */ }
+    return WATCHLIST;
+  });
+  const [symbol, setSymbol] = useState(symbols[0]);
   const [btForm, setBtForm] = useState({
     symbol: 'RELIANCE', strategy: 'AGGREGATED',
     startDate: '2022-01-01', endDate: '2024-01-01',
@@ -114,24 +131,26 @@ export default function Dashboard() {
     }
   }
 
+  function saveWatchlist(next) {
+    setSymbols(next);
+    if (!next.includes(symbol)) setSymbol(next[0]);
+    try { localStorage.setItem(watchKey, JSON.stringify(next)); }
+    catch { showToast('Watchlist updated for this session only'); }
+  }
+
   const s = btResult?.summary;
 
   return (
     <AppShell>
       <main className="page-content">
-        <PageHeader
-          title="Dashboard"
-          subtitle="Systematic trading engine · NSE India"
-          action={
-            <Button variant="primary" icon={Play} onClick={() => setShowForm(v => !v)}>
-              Run Backtest
-              <ChevronDown
-                size={12}
-                style={{ transform: showForm ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
-              />
-            </Button>
-          }
-        />
+        <div className="dashboard-heading">
+          <h1>Dashboard</h1>
+          <WorkspaceSwitch investor={investor} onChange={setInvestor} />
+          <Button variant="primary" icon={Play} aria-expanded={showForm} onClick={() => setShowForm(v => !v)}>
+            Run backtest
+            <ChevronDown size={13} style={{transform:showForm ? 'rotate(180deg)' : 'none'}}/>
+          </Button>
+        </div>
 
         {/* Broker connect prompt (only when Upstox isn't linked) */}
         <BrokerConnectBanner />
@@ -147,7 +166,7 @@ export default function Dashboard() {
             <form onSubmit={runBacktest}>
               {/* auto-fit so the 8 fields wrap to 2-up on phones instead of
                   crushing into a fixed 8-column row */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(125px, 45%), 1fr))', gap: 12 }}>
                 <Field label="Symbol" style={{ gridColumn: 'span 2' }}>
                   <Input
                     value={btForm.symbol}
@@ -210,8 +229,48 @@ export default function Dashboard() {
         )}
 
         {/* Portfolio summary strip */}
-        <PortfolioHero portfolio={displayPort} spark={btResult?.equityCurve || []} />
+        <PortfolioHero portfolio={displayPort} />
+        {investor && <div className="portfolio-links dash-section">
+          <Link to="/positions">Live holdings and funds →</Link>
+          <Link to="/analytics">Performance analytics →</Link>
+          <Link to="/journal">Trade journal →</Link>
+        </div>}
+        {!investor && (
+          <div className="dash-grid-2 dash-section">
+            <WatchChart key={symbol} symbol={symbol} />
+            <Card className="watch-panel" padding={16}>
+              <CardHeader title="Market watch" sub="Select a stock to view its chart"
+                action={<WatchlistEditor symbols={symbols} onSave={saveWatchlist} />} />
+              <div className="watch-scroll">
+                <MarketWatch symbols={symbols} selected={symbol} onSelect={setSymbol} />
+              </div>
+            </Card>
+          </div>
+        )}
+        {/* Open positions + Allocation */}
+        <div className="dash-grid-2 dash-section">
+          <Card className="fade-up stagger-1">
+            <CardHeader
+              title="Open Positions"
+              sub="Current positions by symbol"
+              action={<Layers size={13} style={{ color: 'var(--text-muted)' }} />}
+            />
+            <OpenPositions openPositions={displayPort?.openPositions} />
+          </Card>
 
+          <div className="ui-vstack" style={{ gap: 16 }}>
+            <Card className="fade-up stagger-3">
+              <CardHeader
+                title="Allocation"
+                sub="Cost basis by holding"
+                action={<PieChart size={13} style={{ color: 'var(--text-muted)' }} />}
+              />
+              <AllocationCard openPositions={displayPort?.openPositions} />
+            </Card>
+          </div>
+        </div>
+
+        <h2 className="research-heading">Strategy research</h2>
         {/* Backtest KPI row — rendered only once a backtest has run. Four big
             tiles of em-dashes front-and-centre made the whole page look
             unfinished; Groww/Tickertape never show placeholder metrics. */}
@@ -257,7 +316,7 @@ export default function Dashboard() {
                 <p className="font-mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                   Backtest a strategy to see its equity curve here
                 </p>
-                <Button variant="primary" icon={Play} onClick={() => setShowForm(true)}>
+                <Button variant="primary" icon={Play} onClick={() => { setShowForm(true); window.scrollTo({top:0}); }}>
                   Run your first backtest
                 </Button>
               </div>
@@ -267,38 +326,6 @@ export default function Dashboard() {
           <Card className="fade-up stagger-2" style={{ minHeight: 400 }}>
             <SignalsPanel />
           </Card>
-        </div>
-
-        {/* Open positions + Market watch + Allocation */}
-        <div className="dash-grid-2 dash-section">
-          <Card className="fade-up stagger-1">
-            <CardHeader
-              title="Open Positions"
-              sub="Live portfolio holdings"
-              action={<Layers size={13} style={{ color: 'var(--text-muted)' }} />}
-            />
-            <OpenPositions openPositions={displayPort?.openPositions} />
-          </Card>
-
-          <div className="ui-vstack" style={{ gap: 16 }}>
-            <Card className="fade-up stagger-2">
-              <CardHeader
-                title="Market Watch"
-                sub="Live when connected · last close otherwise"
-                action={<span className="ui-hstack" style={{ gap: 6 }}><span className="live-dot" /><Radio size={13} style={{ color: 'var(--text-muted)' }} /></span>}
-              />
-              <MarketWatch symbols={WATCHLIST} />
-            </Card>
-
-            <Card className="fade-up stagger-3">
-              <CardHeader
-                title="Allocation"
-                sub="Cost basis by holding"
-                action={<PieChart size={13} style={{ color: 'var(--text-muted)' }} />}
-              />
-              <AllocationCard openPositions={displayPort?.openPositions} />
-            </Card>
-          </div>
         </div>
 
         {/* Trade history + Recent runs */}

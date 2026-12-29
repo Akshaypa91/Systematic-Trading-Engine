@@ -289,7 +289,7 @@ export default function PortfolioCard({ refreshTrigger, onReset }) {
 
         {/* Header */}
         <div style={{
-          padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '14px 18px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between',
           borderBottom: '1px solid var(--border)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -301,11 +301,11 @@ export default function PortfolioCard({ refreshTrigger, onReset }) {
               <Wallet size={14} style={{ color: 'var(--cyan)' }} />
             </div>
             <div>
-              <div className="section-label" style={{ marginBottom: 1 }}>Portfolio</div>
+              <div className="section-label" style={{ marginBottom: 1 }}>Paper portfolio</div>
               {initCapital > 0 && (
                 <div className="font-mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                   Started ₹{fmt(initCapital)}
-                  {posCount > 0 && <span style={{ color: 'var(--text-dim)', marginLeft: 6 }}>· live PnL</span>}
+                  {posCount > 0 && <span style={{ color: 'var(--text-dim)', marginLeft: 6 }}>· {data?.estimatedSymbols?.length ? 'Estimated P&L' : 'P&L'}</span>}
                 </div>
               )}
             </div>
@@ -383,17 +383,17 @@ export default function PortfolioCard({ refreshTrigger, onReset }) {
           {isInitialized && (
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                <Tile label="💰 Capital"    value={`₹${fmt(capital)}`}        color="var(--cyan)" highlight />
-                <Tile label="📊 Invested"   value={`₹${fmt(positionsValue)}`} color="var(--text-primary)"
+                <Tile label="Cash"    value={`₹${fmt(capital)}`}        color="var(--cyan)" highlight />
+                <Tile label="Market value"   value={`₹${fmt(positionsValue)}`} color="var(--text-primary)"
                       sub={`${posCount} position${posCount !== 1 ? 's' : ''}`} />
-                <Tile label="💎 Total Value" value={`₹${fmt(totalValue)}`}    color="var(--text-primary)"
+                <Tile label="Equity" value={`₹${fmt(totalValue)}`}    color="var(--text-primary)"
                       sub={initCapital > 0 ? `of ₹${fmt(initCapital)} start` : undefined} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                <PnLTile label="📈 Unrealized" value={unrealizedPnL} />
-                <PnLTile label="✅ Realized"   value={realizedPnL} />
-                <PnLTile label="🎯 Total PnL"  value={totalPnL} pct={totalPnLPct} />
+                <PnLTile label="Unrealized" value={unrealizedPnL} />
+                <PnLTile label="Realized"   value={realizedPnL} />
+                <PnLTile label="Total P&L"  value={totalPnL} pct={totalPnLPct} />
               </div>
 
               {/* Tabs */}
@@ -401,7 +401,7 @@ export default function PortfolioCard({ refreshTrigger, onReset }) {
                 {[
                   ['positions', BarChart2,  `Positions (${posCount})`],
                   ['trades',    TrendingUp, `History (${trades.length})`],
-                ].map(([key, Icon, label]) => (
+                ].map(([key, _Icon, label]) => (
                   <button key={key} onClick={() => setTab(key)} style={{
                     flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                     padding: '6px 0', borderRadius: 6, border: 'none', cursor: 'pointer',
@@ -409,7 +409,7 @@ export default function PortfolioCard({ refreshTrigger, onReset }) {
                     background: tab === key ? 'var(--bg-elevated)' : 'none',
                     color: tab === key ? 'var(--text-primary)' : 'var(--text-muted)',
                   }}>
-                    <Icon size={10} />{label}
+                    <_Icon size={12} />{label}
                   </button>
                 ))}
               </div>
