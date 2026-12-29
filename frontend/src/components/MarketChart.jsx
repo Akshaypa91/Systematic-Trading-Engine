@@ -100,11 +100,13 @@ export function WatchChart({ symbol }) {
   const { bars, status, visible, select, retry } = useChartHistory(symbol, '30m');
   return (
     <MarketChart name={symbol} exchange="NSE" bars={bars} status={status}>
+      <div className="chart-frames" role="group" aria-label="Chart timeframe">
       {frames.map(f => (
         <button key={f.label} aria-pressed={visible === f.label}
           title={f.title || (f.minutes ? `${f.minutes}-minute candles` : 'Daily candles')}
           onClick={() => select(f)}>{f.label}</button>
       ))}
+      </div>
       <button aria-label="Refresh chart" onClick={retry}>
         <RefreshCw size={15}/>
       </button>
