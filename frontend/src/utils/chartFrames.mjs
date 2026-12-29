@@ -9,6 +9,24 @@ export const frames = [
   { label: 'All', interval: 'month', range: 'all', title: 'All available history · monthly candles' },
 ];
 
+export function readChartFrame(account, initial) {
+  const fallback = frames.find(frame => frame.label === initial);
+  try {
+    const saved = window.localStorage.getItem(`systra.chart.frame.${account}`);
+    return frames.find(frame => frame.label === saved) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveChartFrame(account, frame) {
+  try {
+    window.localStorage.setItem(`systra.chart.frame.${account}`, frame.label);
+  } catch {
+    // Storage may be blocked. The active chart still keeps its selection.
+  }
+}
+
 // Bucket from the NSE open in IST. Never join the short closing bar to the next day.
 export function chartBars(rows, minutes, interval) {
   const unique = new Map();

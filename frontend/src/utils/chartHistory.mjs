@@ -1,17 +1,22 @@
 import { chartBars } from './chartFrames.mjs';
 
-export async function loadHistory(marketAPI, symbol, { interval, days, minutes, range }) {
+export async function loadHistory(marketAPI, symbol, { label, interval, days, minutes, range }) {
   const params = { chart: true, interval, days, range, includeToday: interval === '1minute' };
   const response = await marketAPI.getCandles(symbol, params).catch(() => null);
   const bars = chartBars(response?.data?.candles || [], minutes, interval);
   if (bars.length) return { bars, source: response.data.source === 'STORED' ? 'Stored' : 'Upstox' };
+
+  if (minutes) {
+    const reason = response?.data?.error || 'No intraday data returned.';
+    return { bars: [], error: `${label ?? minutes + 'm'} unavailable. ${reason} Retry or select 1D for daily history.` };
+  }
 
   const storedResponse = await marketAPI.getStoredPrices(symbol, range === 'all' ? 2000 : interval === 'week' ? 600 : 100).catch(() => null);
   const stored = (storedResponse?.data?.data || []).map(row => ({
     o: +row.open, h: +row.high, l: +row.low, c: +row.close, v: +row.volume,
     t: String(row.date).slice(0, 10),
   }));
-  return { bars: chartBars(stored, undefined, interval), source: 'Stored', daily: true,
+  return { bars: chartBars(stored, undefined, interval), source: 'Stored',
     error: response?.data?.error || (response ? 'No price history returned for this symbol.' : 'Price history request failed.') };
 }
 

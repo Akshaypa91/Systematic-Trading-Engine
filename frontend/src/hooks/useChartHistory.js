@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { frames } from '../utils/chartFrames.mjs';
+import { useAuth } from '../context/AuthContext';
+import { readChartFrame, saveChartFrame } from '../utils/chartFrames.mjs';
 import useLivePrice from './useLivePrice';
 import { applyQuote, reconcileHistory, loadHistory } from '../utils/chartHistory.mjs';
 import { marketAPI } from '../services/api';
 import { useTradingMode } from '../context/TradingModeContext';
 
 export default function useChartHistory(symbol, initial) {
-  const [frame, setFrame] = useState(() => frames.find(f => f.label === initial));
+  const { user } = useAuth();
+  const account = user?.id ?? user?.email ?? 'local';
+  const [frame, setFrame] = useState(() => readChartFrame(account, initial));
   const [result, setResult] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const { brokerLinked } = useTradingMode();
@@ -46,12 +49,11 @@ export default function useChartHistory(symbol, initial) {
   }, [ready, price, ts, source, frame, wsStatus]);
 
   const bars = loading ? [] : result.bars;
-  const fallback = result?.daily && frame.minutes && bars.length;
-  const visible = fallback ? '1D' : frame.label;
+  const visible = frame.label;
   let status = 'Loading price history…';
   if (!loading) {
     status = bars.length
-      ? `${fallback ? frame.label + ' unavailable · ' : ''}${result.source} · ${visible === 'All' ? 'Monthly' : visible} candles · ${bars[0].t} – ${bars.at(-1).t} IST`
+      ? `${result.source} · ${visible === 'All' ? 'Monthly' : visible} candles · ${bars[0].t} – ${bars.at(-1).t} IST`
       : result.error;
   }
 
@@ -65,8 +67,9 @@ export default function useChartHistory(symbol, initial) {
 
   const retry = () => setRefresh(n => n + 1);
   function select(next) {
+    saveChartFrame(account, next);
     if (next !== frame) setFrame(next);
-    else if (!loading && (fallback || !bars.length)) retry();
+    else if (!loading && !bars.length) retry();
   }
   return { bars, loading, status, visible, select, retry, quote: { price, source, wsStatus, ts } };
 }

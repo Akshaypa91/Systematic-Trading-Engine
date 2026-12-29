@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chartBars } from '../src/utils/chartFrames.mjs';
+import { chartBars, frames, readChartFrame, saveChartFrame } from '../src/utils/chartFrames.mjs';
 
 const candle = (t, c = 100) => ({ t, o:c, h:c+2, l:c-2, c, v:5 });
 test('5m candles sort, deduplicate and combine OHLCV at the session boundary', () => {
@@ -33,14 +33,38 @@ test('All keeps more than 100 months and aggregates daily fallback data', () => 
 
 import { loadHistory } from '../src/utils/chartHistory.mjs';
 
-test('empty broker response uses stored daily prices without inventing intraday bars', async () => {
+test('both chart defaults yield to the last selection for this account after reload', t => {
+  const values = new Map();
+  globalThis.window = { localStorage: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) } };
+  t.after(() => { delete globalThis.window; });
+  for (const frame of frames) {
+    saveChartFrame('a', frame);
+    assert.equal(readChartFrame('a', '30m'), frame);
+    assert.equal(readChartFrame('a', '1D'), frame);
+    assert.equal(readChartFrame('b', '1D').label, '1D');
+  }
+  saveChartFrame('a', { label: 'invalid' });
+  assert.equal(readChartFrame('a', '30m').label, '30m');
+  window.localStorage = null;
+  saveChartFrame('a', frames[0]);
+  assert.equal(readChartFrame('a', '1D').label, '1D');
+});
+
+test('empty intraday response never switches to daily candles', async () => {
+  const result = await loadHistory({
+    getCandles: async () => ({ data: { candles: [] } }),
+  }, 'TCS', frames.find(f => f.label === '5m'));
+  assert.deepEqual(result.bars, []);
+  assert.match(result.error, /5m unavailable/);
+});
+
+test('empty daily response still uses stored daily prices', async () => {
   const result = await loadHistory({
     getCandles: async () => ({ data: { candles: [] } }),
     getStoredPrices: async () => ({ data: { data: [
       { date:'2026-07-30', open:'100', high:'104', low:'99', close:'102', volume:'45' },
     ] } }),
-  }, 'TCS', { interval:'30minute', minutes:30 });
-  assert.equal(result.daily, true);
+  }, 'TCS', { interval:'day' });
   assert.equal(result.source,'Stored');
   assert.equal(result.bars[0].t,'2026-07-30');
   assert.equal(result.bars[0].c,102);
