@@ -150,10 +150,14 @@ export default function SwingStrategy() {
       }
       const hits = (st.hits || []).map(h => ({ ...h }));
       if (st.running) {
-        setScan({ running: true, done: st.done, total: st.total || 1, hits, at: null, server: true });
-        await sleep(2500);
+        setScan({ running: true, done: st.done, total: st.total || 0, hits, at: null, server: true });
+        // Show early candidates and completion promptly without polling faster
+        // throughout a long scan.
+        const elapsed = Date.now() - Date.parse(st.startedAt);
+        const nearEnd = st.total > 0 && st.total - st.done < 30;
+        await sleep(elapsed < 5000 || nearEnd ? 900 : 2500);
       } else {
-        setScan({ running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe });
+        setScan({ running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error, hits, at: st.finishedAt ? new Date(st.finishedAt) : new Date(), server: true, universe: st.universe, startedAt: st.startedAt });
         if (announce && !st.error && !st.errors) {
           setToast({ msg: hits.length ? `${hits.length} fresh breakout${hits.length > 1 ? 's' : ''} found` : 'No matches in this scan', type: hits.length ? 'success' : 'info' });
         }
@@ -191,12 +195,12 @@ export default function SwingStrategy() {
       const st = r.data;
       if (st?.running) {
         cancelRef.current = false;
-        setScan({ running: true, done: st.done, total: st.total || 1, hits: st.hits || [], at: null, server: true });
+        setScan({ running: true, done: st.done, total: st.total || 0, hits: st.hits || [], at: null, server: true });
         pollScan({ announce: false });
       } else if (st?.finishedAt) {
         setScan({
           running: false, done: st.done ?? st.total, total: st.total, errors: st.errors, error: st.error,
-          hits: st.hits || [], at: new Date(st.finishedAt), server: true, universe: st.universe,
+          hits: st.hits || [], at: new Date(st.finishedAt), server: true, universe: st.universe, startedAt: st.startedAt,
         });
       }
     }).catch(() => {}); // older backend / asleep — ignore
@@ -411,7 +415,7 @@ export default function SwingStrategy() {
             style={{ flexWrap: 'wrap', marginBottom: scan ? 14 : 0 }}
             title="Market scan"
             sub={scan && !scan.running
-              ? `${scan.done} of ${scan.total} processed · ${scan.hits.length} matches · select a symbol to check its latest candle`
+              ? `${scan.done} of ${scan.total} processed${scan.startedAt ? ' in ' + ((scan.at - Date.parse(scan.startedAt)) / 1000).toFixed(1) + 's' : ''} · ${scan.hits.length} matches · select a symbol to check its latest candle`
               : scan?.running ? 'Checking daily candles' : 'Find fresh breakouts across NSE equities. Requires Upstox and may take a few minutes.'}
             action={
               scan?.running ? (
@@ -430,7 +434,7 @@ export default function SwingStrategy() {
             <div style={{ marginBottom: 14 }}>
               <div className="ui-between" style={{ marginBottom: 6 }}>
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                  Scanning… {scan.done}/{scan.total}
+                  {scan.total ? `${scan.done.toLocaleString('en-IN')} / ${scan.total.toLocaleString('en-IN')} checked` : 'Loading NSE symbols…'}
                 </span>
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
                   {scan.hits.length} candidate{scan.hits.length !== 1 ? 's' : ''} so far

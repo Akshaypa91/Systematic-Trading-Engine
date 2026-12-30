@@ -74,43 +74,34 @@ async function getUniverse() {
 // requests, so full candle history is fetched only for the survivors.
 // This is a strict SUBSET of the rules — it can never change the results.
 // On any chunk failure we fail OPEN (keep those symbols for the full check).
-async function prefilterUniverse(universe, token, sleep) {
+async function filterChunk(chunk, token) {
   const survivors = [];
   const headers = { Authorization: `Bearer ${token}`, 'Api-Version': '2.0', Accept: 'application/json' };
-  for (let i = 0; i < universe.length; i += QUOTE_CHUNK) {
-    const chunk = universe.slice(i, i + QUOTE_CHUNK);
-    try {
-      const url = 'https://api.upstox.com/v2/market-quote/quotes?instrument_key='
-        + encodeURIComponent(chunk.map(e => e.key).join(','));
-      const res = await axios.get(url, { headers, timeout: 20000 });
-      const data = res.data?.data || {};
-      // Response keys vary ('SEG:ISIN' or 'SEG:SYMBOL') — index both ways.
-      const byKey = {};
-      for (const [k, v] of Object.entries(data)) {
-        if (v?.instrument_token) byKey[v.instrument_token] = v;
-        byKey[k.replace(':', '|')] = v;
-        const part = k.split(':')[1];
-        if (part) byKey[part] = v;
-      }
-      for (const e of chunk) {
-        const q = byKey[e.key] || byKey[e.symbol];
-        const ltp = Number(q?.last_price);
-        const vol = Number(q?.volume);
-        const prevClose = q?.net_change == null ? Number(q?.ohlc?.close) : ltp - Number(q.net_change);
-        // An incomplete quote cannot disqualify a symbol. Check its daily bars.
-        if (q?.volume == null || ![ltp, vol, prevClose].every(Number.isFinite) ||
-            ltp <= 0 || prevClose <= 0 || vol < 0) {
-          survivors.push(e);
-          continue;
-        }
-        if (ltp > 50 && vol * ltp > 20000000 && prevClose > 0 && ltp > prevClose * 1.005) {
-          survivors.push(e);
-        }
-      }
-      await sleep(120);
-    } catch (err) {
-      logger.warn(`[SwingScan] prefilter chunk ${i / QUOTE_CHUNK + 1} failed (${err.message}) — keeping ${chunk.length} symbols for full check`);
-      survivors.push(...chunk);
+  const url = 'https://api.upstox.com/v2/market-quote/quotes?instrument_key='
+    + encodeURIComponent(chunk.map(e => e.key).join(','));
+  const res = await axios.get(url, { headers, timeout: 20000 });
+  const data = res.data?.data || {};
+  // Response keys vary ('SEG:ISIN' or 'SEG:SYMBOL') — index both ways.
+  const byKey = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v?.instrument_token) byKey[v.instrument_token] = v;
+    byKey[k.replace(':', '|')] = v;
+    const part = k.split(':')[1];
+    if (part) byKey[part] = v;
+  }
+  for (const e of chunk) {
+    const q = byKey[e.key] || byKey[e.symbol];
+    const ltp = Number(q?.last_price);
+    const vol = Number(q?.volume);
+    const prevClose = q?.net_change == null ? Number(q?.ohlc?.close) : ltp - Number(q.net_change);
+    // An incomplete quote cannot disqualify a symbol. Check its daily bars.
+    if (q?.volume == null || ![ltp, vol, prevClose].every(Number.isFinite) ||
+        ltp <= 0 || prevClose <= 0 || vol < 0) {
+      survivors.push(e);
+      continue;
+    }
+    if (ltp > 50 && vol * ltp > 20000000 && prevClose > 0 && ltp > prevClose * 1.005) {
+      survivors.push(e);
     }
   }
   return survivors;
@@ -256,13 +247,15 @@ async function persistHits(hits) {
   if (!hits.length) return;
   try {
     await ensureTable();
-    for (const h of hits) {
-      // INSERT IGNORE: re-scanning the same day never duplicates a signal
+    // Keep the existing per-date uniqueness rule with fewer DB round trips.
+    for (let i = 0; i < hits.length; i += 100) {
+      const batch = hits.slice(i, i + 100);
+      const placeholders = batch.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
       await db.query(
         `INSERT IGNORE INTO swing_signals
            (signal_date, symbol, close_price, entry, sl, sl_pct, t1, t2, rr1, rr2)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [h.signalDate, h.symbol, h.close, h.entry, h.sl, h.slPct, h.t1, h.t2, h.rr1, h.rr2]
+         VALUES ${placeholders}`,
+        batch.flatMap(h => [h.signalDate, h.symbol, h.close, h.entry, h.sl, h.slPct, h.t1, h.t2, h.rr1, h.rr2])
       );
     }
     logger.info(`[SwingScan] Persisted ${hits.length} signal(s) to history`);
@@ -292,6 +285,77 @@ const state = {
 
 const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
+// Two workers supply candidates while the others fetch histories. Once quotes
+// finish, all six workers drain the same queue. A failed batch stays eligible.
+async function scanUniverse(universe, token) {
+  const candidates = [];
+  let nextChunk = 0, nextHistory = 0, producers = 2;
+  let wake;
+  const notification = () => new Promise(resolve => { wake = resolve; });
+  let ready = notification();
+  let pausedUntil = 0;
+
+  async function request(fetch) {
+    for (let attempt = 0; ; attempt++) {
+      while (pausedUntil > Date.now()) await sleep(pausedUntil - Date.now());
+      try {
+        return await fetch();
+      } catch (err) {
+        if (err.response?.status !== 429) throw err;
+        const seconds = Number(err.response.headers?.['retry-after']);
+        pausedUntil = Math.max(pausedUntil, Date.now() + (seconds > 0 ? seconds * 1000 : 2000));
+        if (attempt) throw err;
+      }
+    }
+  }
+
+  async function worker(index) {
+    if (index < 2) {
+      while (nextChunk < universe.length) {
+        const chunk = universe.slice(nextChunk, nextChunk + QUOTE_CHUNK);
+        nextChunk += QUOTE_CHUNK;
+        let keep;
+        try {
+          keep = await request(() => filterChunk(chunk, token));
+        } catch (err) {
+          logger.warn(`[SwingScan] Quote batch failed (${err.message}); checking all ${chunk.length} histories`);
+          keep = chunk;
+        }
+        candidates.push(...keep);
+        state.done += chunk.length - keep.length;
+        wake();
+        ready = notification();
+        if (nextChunk < universe.length) await sleep(120);
+      }
+      producers--;
+      wake();
+      ready = notification();
+    }
+
+    for (;;) {
+      if (nextHistory >= candidates.length) {
+        if (!producers) return;
+        await ready;
+        continue;
+      }
+      const { symbol, key } = candidates[nextHistory++];
+      try {
+        const candles = await request(() => fetchDailyCandles(key, token));
+        if (!candles.length) state.errors++;
+        const rep = evaluateSwing(candles);
+        if (rep.ok && rep.breakout) {
+          state.hits.push({ symbol, verdict: 'BREAKOUT', ...rep, ok: undefined, breakout: undefined });
+        }
+      } catch {
+        state.errors++;
+      }
+      state.done++;
+      if (producers || nextHistory < candidates.length) await sleep(STAGGER_MS);
+    }
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i)));
+}
+
 async function runScan() {
   if (state.running) return { started: false, running: true };
 
@@ -318,40 +382,12 @@ async function runScan() {
     state.total = state.universe = universe.length;
     logger.info(`[SwingScan] Scanning ${universe.length} NSE equities (strict — all rules must pass)`);
 
-    // Phase 1: batch-quote pre-filter (price / liquidity / up-move) — cheap.
-    const survivors = await prefilterUniverse(universe, token, sleep);
-    state.done = universe.length - survivors.length; // skipped = already ruled out
-    logger.info(`[SwingScan] Pre-filter: ${survivors.length}/${universe.length} need full history`);
-
-    // Phase 2: full candle history + remaining rules for the survivors.
-    let idx = 0;
-    async function worker() {
-      for (;;) {
-        const i = idx++;
-        if (i >= survivors.length) return;
-        const { symbol, key } = survivors[i];
-        try {
-          const candles = await fetchDailyCandles(key, token);
-          if (!candles.length) state.errors += 1;
-          const rep = evaluateSwing(candles);
-          if (rep.ok && rep.breakout) {
-            state.hits.push({ symbol, verdict: 'BREAKOUT', ...rep, ok: undefined, breakout: undefined });
-            logger.info(`[SwingScan] BREAKOUT: ${symbol} @ ${rep.close}`);
-          }
-        } catch (err) {
-          state.errors += 1;
-          if (err.response?.status === 429) await sleep(2000); // back off on rate limit
-        }
-        state.done += 1;
-        await sleep(STAGGER_MS);
-      }
-    }
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    state.hits.sort((a, b) => b.rr1 - a.rr1);
+    await scanUniverse(universe, token);
+    state.hits.sort((a, b) => b.rr1 - a.rr1 || a.symbol.localeCompare(b.symbol));
+    await persistHits(state.hits);
     state.running = false;
     state.finishedAt = new Date().toISOString();
     logger.info(`[SwingScan] Done — ${state.hits.length} fresh breakouts, ${state.errors} fetch errors`);
-    await persistHits(state.hits);
   })().catch(err => {
     state.running = false;
     state.finishedAt = new Date().toISOString();
