@@ -62641,3 +62641,350 @@
 {"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-30 16:08:17.638"}
 {"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 16:08:18.056"}
 {"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-30 16:08:18.056"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:18:05.250"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:18:05.255"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:18:05.258"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:18:05.261"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:19:16.562"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: ","timestamp":"2026-12-30 16:19:17.073"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:20:25.116"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:20:25.121"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:20:25.124"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:20:25.126"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:20:25.128"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:20:25.130"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:21:35.472"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: ","timestamp":"2026-12-30 16:21:35.981"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:21:35.985"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:21:35.987"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:22:53.008"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:24:02.375"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 16:24:02.376"}
+{"level":"warn","message":"[DB] Retryable error (ECONNRESET), retry 1/2 in 200ms","timestamp":"2026-12-30 16:24:02.741"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.817"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 16:24:02.817"}
+{"level":"warn","message":"[MarketData] NSE INFY: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.827"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.829"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.830"}
+{"level":"warn","message":"[MarketData] NSE HDFCBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.832"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.833"}
+{"level":"warn","message":"[MarketData] Finnhub HDFCBANK: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.834"}
+{"level":"warn","message":"[MarketData] NSE ICICIBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.835"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.836"}
+{"level":"warn","message":"[MarketData] Finnhub ICICIBANK: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.837"}
+{"level":"warn","message":"[MarketData] NSE WIPRO: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.838"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.839"}
+{"level":"warn","message":"[MarketData] Finnhub WIPRO: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.840"}
+{"level":"warn","message":"[MarketData] NSE SBIN: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.841"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.842"}
+{"level":"warn","message":"[MarketData] Finnhub SBIN: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.843"}
+{"level":"warn","message":"[MarketData] NSE AXISBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.845"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.846"}
+{"level":"warn","message":"[MarketData] Finnhub AXISBANK: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.847"}
+{"level":"warn","message":"[MarketData] NSE BAJFINANCE: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.848"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.849"}
+{"level":"warn","message":"[MarketData] Finnhub BAJFINANCE: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.850"}
+{"level":"warn","message":"[MarketData] NSE KOTAKBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:24:02.851"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:24:02.852"}
+{"level":"warn","message":"[MarketData] Finnhub KOTAKBANK: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:24:02.854"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:24:02.946"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-30 16:24:05.522"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-30 16:24:06.103"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-30 16:24:06.208"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-30 16:24:06.617"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 16:24:06.660"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-30 16:24:06.661"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 16:24:07.074"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-30 16:24:07.074"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:26:56.207"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:28:03.713"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:29:11.219"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.225"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:29:11.227"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.227"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.229"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.231"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.233"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:29:11.235"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:30:19.730"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:31:24.256"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: ","timestamp":"2026-12-30 16:31:24.766"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:31:24.798"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:32:38.578"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.581"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.583"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.586"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.593"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.597"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.602"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.605"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:32:38.607"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:33:44.037"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:33:44.042"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:34:52.507"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.512"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:34:52.513"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.514"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.516"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.518"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.521"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.528"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.532"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:34:52.534"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:35:57.991"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:35:57.996"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:37:06.498"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.517"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.519"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.522"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.524"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.526"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.527"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:37:06.529"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:38:12.012"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:38:12.016"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:38:12.018"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:39:20.529"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 16:39:20.530"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:39:20.534"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 16:39:20.534"}
+{"level":"warn","message":"[MarketData] NSE INFY: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:39:20.543"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:39:20.546"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 16:39:20.549"}
+{"level":"warn","message":"[MarketData] NSE HDFCBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 16:39:20.551"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:39:20.553"}
+{"level":"warn","message":"[MarketData] Finnhub HDFCBANK: Finnhub bad price 0","timestamp":"2026-12-30 16:39:20.843"}
+{"level":"warn","message":"[MarketData] NSE ICICIBANK: Request failed with status code 403","timestamp":"2026-12-30 16:39:21.020"}
+{"level":"warn","message":"[MarketData] Finnhub ICICIBANK: Finnhub bad price 0","timestamp":"2026-12-30 16:39:21.469"}
+{"level":"warn","message":"[MarketData] NSE WIPRO: Request failed with status code 403","timestamp":"2026-12-30 16:39:21.499"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 16:39:21.924"}
+{"level":"warn","message":"[MarketData] Finnhub WIPRO: Finnhub bad price 0","timestamp":"2026-12-30 16:39:21.925"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 16:39:21.961"}
+{"level":"warn","message":"[MarketData] NSE SBIN: Request failed with status code 403","timestamp":"2026-12-30 16:39:21.961"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:40:26.084"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:40:26.089"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:40:26.090"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:41:34.580"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:42:42.007"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.011"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.014"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.015"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.018"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.020"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.021"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.023"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.025"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:42:42.026"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:44:54.236"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:44:54.807"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:44:54.809"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:44:54.811"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:44:54.812"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:44:54.813"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:51:23.253"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:51:23.258"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:51:23.261"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:51:23.263"}
+{"level":"warn","message":"[DB] Retryable error (ECONNRESET), retry 1/2 in 200ms","timestamp":"2026-12-30 16:51:25.209"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:52:34.565"}
+{"level":"info","message":"[Scheduler] Generating signal snapshots...","timestamp":"2026-12-30 16:53:49.206"}
+{"level":"info","message":"[Scheduler] Signal snapshot: saved 0/15 signals","timestamp":"2026-12-30 16:53:49.813"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:55:11.882"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 16:55:11.882"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-30 16:55:12.120"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 16:55:12.121"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-30 16:55:12.292"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-30 16:55:12.768"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-30 16:55:12.800"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 16:55:13.207"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-30 16:55:13.207"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 16:55:13.259"}
+{"level":"warn","message":"[MarketData] NSE HDFCBANK: Request failed with status code 403","timestamp":"2026-12-30 16:55:13.260"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:56:16.400"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:57:23.914"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:57:23.918"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:57:23.922"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:57:23.924"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:57:23.926"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:57:23.928"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:58:32.431"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.436"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.438"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.440"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.442"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.443"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.445"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:58:32.447"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 16:59:37.918"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 16:59:37.922"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:00:18.390"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:01:23.906"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:01:23.910"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:02:32.416"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.421"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.424"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.427"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.428"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.431"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.433"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:02:32.435"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:03:37.944"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:03:37.949"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:04:46.451"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.456"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.458"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.460"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.461"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.463"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.465"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:04:46.466"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:05:51.965"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:05:51.970"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:05:51.972"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:07:00.471"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.476"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.479"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.481"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.483"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.484"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.486"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.488"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:07:00.489"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:08:05.956"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:08:05.961"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:09:14.443"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.447"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.449"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.451"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.453"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.455"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.457"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:09:14.458"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:10:19.906"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 17:10:19.906"}
+{"level":"warn","message":"[MarketData] Finnhub BAJFINANCE: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 17:10:19.910"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 17:10:19.910"}
+{"level":"warn","message":"[MarketData] NSE KOTAKBANK: getaddrinfo ENOTFOUND www.nseindia.com","timestamp":"2026-12-30 17:10:19.915"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:10:19.917"}
+{"level":"warn","message":"[MarketData] Finnhub KOTAKBANK: getaddrinfo ENOTFOUND finnhub.io","timestamp":"2026-12-30 17:10:19.919"}
+{"level":"warn","message":"[MarketData] NSE RELIANCE: Request failed with status code 403","timestamp":"2026-12-30 17:10:23.069"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-30 17:10:23.590"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-30 17:10:23.630"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-30 17:10:24.054"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 17:10:24.084"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-30 17:10:24.085"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 17:10:24.495"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-30 17:10:24.495"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:12:33.436"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:12:33.810"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:13:41.899"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:13:41.904"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:13:41.906"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:13:41.908"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:13:41.910"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:13:41.912"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:15:54.269"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:15:54.803"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:15:54.806"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:15:54.808"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:15:54.810"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:15:54.811"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:17:02.792"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:17:02.797"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:17:02.799"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:17:02.801"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:17:02.802"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:17:02.804"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: read ECONNRESET","timestamp":"2026-12-30 17:17:53.752"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: read ECONNRESET","timestamp":"2026-12-30 17:17:54.777"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: read ECONNRESET","timestamp":"2026-12-30 17:18:39.278"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:24:26.633"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.804"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.807"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.810"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.818"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.820"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.821"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.823"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.825"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:24:26.828"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 17:25:40.833"}
+{"level":"warn","message":"[MarketData] Finnhub RELIANCE: Finnhub bad price 0","timestamp":"2026-12-30 17:25:41.078"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 17:25:41.078"}
+{"level":"warn","message":"[MarketData] NSE TCS: Request failed with status code 403","timestamp":"2026-12-30 17:25:41.239"}
+{"level":"warn","message":"[MarketData] Finnhub TCS: Finnhub bad price 0","timestamp":"2026-12-30 17:25:41.652"}
+{"level":"warn","message":"[MarketData] NSE INFY: Request failed with status code 403","timestamp":"2026-12-30 17:25:41.764"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 17:25:42.173"}
+{"level":"warn","message":"[MarketData] Finnhub INFY: Finnhub bad price 0","timestamp":"2026-12-30 17:25:42.173"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 17:25:42.199"}
+{"level":"warn","message":"[MarketData] NSE HDFCBANK: Request failed with status code 403","timestamp":"2026-12-30 17:25:42.199"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.815"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.818"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.822"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.824"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.825"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.826"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.827"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.828"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.829"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:26:45.830"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:27:53.826"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:27:53.831"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:27:53.833"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:27:53.835"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:27:53.837"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:28:59.311"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.814"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.824"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.828"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.832"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.836"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.840"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.842"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.845"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:28:59.847"}
+{"level":"warn","message":"[DB] Retryable error (ECONNRESET), retry 1/2 in 200ms","timestamp":"2026-12-30 17:29:02.034"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:31:26.341"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:31:26.872"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:31:26.876"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:31:26.880"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:31:26.884"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:32:40.511"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.515"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.518"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.521"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.523"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.526"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.529"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.531"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:32:40.533"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:33:21.019"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: timeout of 8000ms exceeded","timestamp":"2026-12-30 17:34:28.538"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.543"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.545"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.547"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.548"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.550"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.552"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.553"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:34:28.556"}
+{"level":"warn","message":"[MarketData] TwelveData RELIANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.766"}
+{"level":"warn","message":"[MarketData] TwelveData TCS: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.778"}
+{"level":"warn","message":"[MarketData] TwelveData INFY: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.787"}
+{"level":"warn","message":"[MarketData] TwelveData HDFCBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.789"}
+{"level":"warn","message":"[MarketData] TwelveData ICICIBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.791"}
+{"level":"warn","message":"[MarketData] TwelveData WIPRO: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.793"}
+{"level":"warn","message":"[MarketData] TwelveData SBIN: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.794"}
+{"level":"warn","message":"[MarketData] TwelveData AXISBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.795"}
+{"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.797"}
+{"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 17:35:34.798"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 17:40:42.202"}
+{"level":"warn","message":"[MarketData] Finnhub WIPRO: Finnhub bad price 0","timestamp":"2026-12-30 17:40:42.481"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 17:40:42.482"}
+{"level":"warn","message":"[MarketData] NSE SBIN: Request failed with status code 403","timestamp":"2026-12-30 17:40:42.728"}
+{"level":"warn","message":"[MarketData] Finnhub SBIN: Finnhub bad price 0","timestamp":"2026-12-30 17:40:43.170"}
+{"level":"warn","message":"[MarketData] NSE AXISBANK: Request failed with status code 403","timestamp":"2026-12-30 17:40:43.196"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 17:40:43.624"}
+{"level":"warn","message":"[MarketData] Finnhub AXISBANK: Finnhub bad price 0","timestamp":"2026-12-30 17:40:43.624"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 17:40:43.645"}
+{"level":"warn","message":"[MarketData] NSE BAJFINANCE: Request failed with status code 403","timestamp":"2026-12-30 17:40:43.645"}

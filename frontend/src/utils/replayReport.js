@@ -56,6 +56,7 @@ export function replayReport(result) {
     closed: closed.length,
     realized,
     unrealized,
+    netAfterExit: round(result.net - (result.openExitCost || 0)),
     bestWin: bestWin || null,
     withoutBestWin: bestWin ? round(result.net - bestWin) : null,
     timeline,

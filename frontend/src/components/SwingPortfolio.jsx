@@ -112,6 +112,124 @@ function useReplay() {
   return { input, status, loading, retry: () => setRevision((n) => n + 1) };
 }
 
+function Confirmations({ plan }) {
+  const v = plan.votes;
+  if (!v) return <small>{plan.reason}</small>;
+  return (
+    <>
+      <p>
+        {v.date} · {v.count} of 3 checks passed{plan.confirmed ? ' · Setup confirmed' : ' · Last check'}
+      </p>
+      <div className="sim-votes">
+        {[
+          ['NR7', v.narrow, money(v.range) + ' range vs ' + money(v.priorMin) + ' prior six-day minimum'],
+          [
+            'Low-volume pullback',
+            v.pullback,
+            money(v.previousClose) +
+              ' → ' +
+              money(v.close) +
+              ' · Volume ' +
+              v.previousVolume.toLocaleString('en-IN') +
+              ' → ' +
+              v.volume.toLocaleString('en-IN'),
+          ],
+          [
+            'Momentum',
+            v.momentum,
+            '21 / 63 / 126 sessions · ' + plan.trend.map((r) => (100 * r).toFixed(1) + '%').join(' / '),
+          ],
+        ].map(([name, pass, detail]) => (
+          <div key={name}>
+            <strong>{name}</strong>
+            <span style={{ color: pass ? 'var(--green)' : 'var(--text-muted)' }}>
+              {pass ? 'Pass' : 'Fail'}
+            </span>
+            <small>{detail}</small>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function StockReplay({ comparisons, variant }) {
+  const [selected, setSelected] = useState('');
+  const [date, setDate] = useState('');
+  const log = comparisons.consensus.result.log;
+  const symbols = [...new Set(log.map((p) => p.symbol))].sort();
+  const latest = log.find((p) => p.qty) ?? log.find((p) => p.confirmed) ?? log[0];
+  const symbol = symbols.includes(selected) ? selected : latest.symbol;
+  const plans = log.filter((p) => p.symbol === symbol).sort((a, b) => b.date.localeCompare(a.date));
+  const plan = plans.find((p) => p.date === date) ?? plans.find((p) => p.qty) ?? plans[0];
+  // Simulations retain input order. Match the same saved signal, even when
+  // another strategy entered later or skipped it due to other holdings.
+  const index = log.indexOf(plan);
+  return (
+    <section className="card sim-stock">
+      <header>
+        <h2>Compare one stock</h2>
+        <label>
+          Stock
+          <select
+            value={symbol}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              setDate('');
+            }}
+          >
+            {symbols.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Signal date
+          <select value={plan.date} onChange={(e) => setDate(e.target.value)}>
+            {plans.map((p) => (
+              <option key={p.date}>{p.date}</option>
+            ))}
+          </select>
+        </label>
+      </header>
+      <strong>{symbol} · Multi-strategy</strong>
+      <Confirmations plan={plan} />
+      <div className="sim-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th>Status</th>
+              <th>Shares</th>
+              <th>Net if sold</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(comparisons).map(([key, run]) => {
+              const p = run.result.log[index];
+              const net = p.qty && !p.stale && run.report.reconciled ? p.pnl - (p.exitCost || 0) : null;
+              return (
+                <tr key={key} className={key === variant ? 'sim-selected' : ''}>
+                  <td>{variants[key].name}</td>
+                  <td>{p.status}</td>
+                  <td>{p.qty ?? '—'}</td>
+                  <td style={{ color: tone(net) }}>{money(net)}</td>
+                  <td>{p.stale ? 'Missing holding data' : p.exit || p.reason}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <small>
+        Each row uses its own portfolio and risk limits for the same signal. Open trades include estimated
+        sale costs. Only the selected strategy contributes to portfolio totals.
+      </small>
+    </section>
+  );
+}
+
 function Decisions({ log, variant }) {
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
@@ -144,10 +262,21 @@ function Decisions({ log, variant }) {
               <b style={{ color: tone(p.pnl) }}>{p.pnl != null && money(p.pnl)}</b>
               <small>{p.exit || p.reason}</small>
             </summary>
+            {p.votes && <Confirmations plan={p} />}
             {variants[variant].steady && p.continuity && (
               <p>
                 Prior 63 sessions · {p.continuity.up} up / {p.continuity.down} down · Return excluding best
                 day {(100 * p.continuity.remaining).toFixed(2)}%
+              </p>
+            )}
+            {p.openPrice != null && (
+              <p>
+                Opening price {money(p.openPrice)} · Required open {money(p.entry)} to below {money(p.t1)}
+                {p.rangeStop != null &&
+                  ' · Range stop ' +
+                    money(p.rangeStop) +
+                    ' · Open minus ¼ ATR ' +
+                    money(p.openPrice - 0.25 * p.atr)}
               </p>
             )}
             {p.netReward != null && (
@@ -168,7 +297,11 @@ function Decisions({ log, variant }) {
               <p>
                 {variants[variant].retest ? 'Breakout level ' + money(p.pivot) : 'Trigger ' + money(p.entry)}
                 {p.confirmed &&
-                  (variants[variant].nr7 ? ' · NR7 confirmed ' : ' · Retest confirmed ') + p.confirmed}
+                  (p.votes
+                    ? ' · Setup confirmed '
+                    : variants[variant].nr7
+                      ? ' · NR7 confirmed '
+                      : ' · Retest confirmed ') + p.confirmed}
                 {' · Initial stop ' + money(p.initialStop ?? p.stop)}
                 {p.stop > p.initialStop && ' · Raised stop ' + money(p.stop)}
                 {p.t1 && ' · T1 ' + money(p.t1)}
@@ -194,6 +327,11 @@ function Decisions({ log, variant }) {
               </>
             )}
             {p.qty && <small>Estimated slippage {money(p.slippage)} · Included in the fill prices</small>}
+            {p.exitCost != null && (
+              <small>
+                Estimated future delivery sale at last mark · {money(p.exitCost)} in fees and slippage
+              </small>
+            )}
             {p.stale && <p>Missing holding-period candle. Result is incomplete.</p>}
             {p.checks?.map((c) => (
               <small key={c}>{c}</small>
@@ -227,6 +365,15 @@ export default function SwingPortfolio() {
     return Object.hasOwn(variants, saved) ? saved : 'original';
   });
   const policy = variants[variant];
+  function loadUpstoxExample() {
+    setAmount('10000');
+    setMode('compound');
+    setVariant('consensus');
+    changePricing('upstox');
+    localStorage.setItem('swing.amount', '10000');
+    localStorage.setItem('swing.mode', 'compound');
+    localStorage.setItem('swing.variant', 'consensus');
+  }
   const comparisons = useMemo(() => {
     if (!valid || !input?.plans.length) return null;
     return Object.fromEntries(
@@ -244,12 +391,26 @@ export default function SwingPortfolio() {
       return { key, name: model.name, result, report: replayReport(result) };
     });
   }, [comparisons, input, amount, mode, variant, feeModel]);
+  const entryStress = useMemo(() => {
+    if (!comparisons || !policy.gap) return [];
+    return [5, 25, 50].map((bps) => {
+      const run =
+        bps === 5 ? comparisons[variant].result : simulate(input, +amount, mode, variant, feeModel, bps);
+      const stats = replayReport(run);
+      return {
+        bps,
+        count: run.log.filter((p) => p.qty).length,
+        net: stats.reconciled ? stats.netAfterExit : null,
+      };
+    });
+  }, [comparisons, input, amount, mode, variant, feeModel, policy]);
   const { result, report } = comparisons?.[variant] || {};
   const last = result?.months.at(-1);
   const closed = result?.log.filter((p) => p.status === 'Closed') || [];
   const wins = closed.filter((p) => p.pnl > 0).length;
   const usable = last && report.included > 0 && report.reconciled;
   const partial = result?.partial || input?.capped;
+  const baseline = comparisons?.nr7Gap.report;
   return (
     <div className="swing-sim">
       <section className="card">
@@ -258,6 +419,14 @@ export default function SwingPortfolio() {
             <ChartNoAxesCombined size={18} /> Portfolio Simulator
           </h2>
           <span>Completed months · Historical replay only</span>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={loadUpstoxExample}
+            title="Set ₹10,000 starting capital, compound mode, Upstox fees and multi-strategy"
+          >
+            Try multi-strategy · Upstox · ₹10,000 once
+          </button>
         </header>
         <div className="sim-controls">
           <label>
@@ -333,9 +502,13 @@ export default function SwingPortfolio() {
             (20% each), turnover (10%). Ties use symbol order.
           </p>
           <p>
-            {policy.retest
-              ? 'Cancel if the stop or T2 is touched before confirmation. The stop can tighten to 0.5% below the retest low. Skip an open below the breakout level.'
-              : 'Trigger valid next session only. Buy at the trigger or higher open.'}{' '}
+            {policy.consensus
+              ? 'Only the opening price immediately after the first qualifying close can trigger a trade. Each stock can have one open position.'
+              : policy.gap
+                ? 'Only the session immediately after NR7 can qualify. The opening print is a reference price. A delayed fill can change eligibility and quantity.'
+                : policy.retest
+                  ? 'Cancel if the stop or T2 is touched before confirmation. The stop can tighten to 0.5% below the retest low. Skip an open below the breakout level.'
+                  : 'Trigger valid next session only. Buy at the trigger or higher open.'}{' '}
             Stop first on ambiguous bars. Open positions use closing prices and exclude future exit costs.
           </p>
           <p>
@@ -399,7 +572,13 @@ export default function SwingPortfolio() {
             <b>{variants[variant].name}</b> · All eight scanner checks apply.
             {variants[variant].steady &&
               ' Over the 63 sessions before the signal, up days must outnumber down days and the return must stay positive without the strongest day.'}
+            {policy.consensus &&
+              ' Within five sessions, require two of three checks on one close. NR7 means the narrowest range in seven sessions. A pullback needs both a lower close and lower positive volume. Momentum requires positive 21, 63 and 126 session returns before the breakout. Cancel if the original stop is hit or price closes below the breakout level. The next open must be at least 0.1% above the confirmation high and below T1. Set T1 and T2 at 1.5 and 3 ATRs above the trigger. Keep the tightest stop of the original stop, 0.1% below the confirmation low and ¼ ATR below the open.'}
             {policy.nr7 &&
+              policy.gap &&
+              ' Within five sessions, wait for a daily range narrower than all six before it. Cancel if the original stop is hit or price closes below the breakout level. The next open must be at least 0.1% above the narrow day’s high and below T1. Use the tightest stop of the original stop, 0.1% below the narrow day’s low and ¼ ATR below the open. T1 and T2 are 1.5 and 3 signal-day ATRs above the new trigger.'}
+            {policy.nr7 &&
+              !policy.gap &&
               ' Look for a range narrower than each of the prior six within five sessions. Cancel on a stop touch or close below the breakout level. Buy 0.1% above the narrow day’s high next session, with a stop 0.1% below its low or the original stop, whichever is higher. Recalculate T1 and T2 at 1.5 and 3 signal-day ATRs above the new trigger.'}
             {policy.netRisk &&
               ' Estimated ' +
@@ -443,6 +622,53 @@ export default function SwingPortfolio() {
               </div>
             </div>
           )}
+          {usable && policy.gap && (
+            <div className="sim-sensitivity">
+              {policy.consensus && !partial && baseline.reconciled && !comparisons.nr7Gap.result.partial && (
+                <>
+                  <h3>After estimated exit costs</h3>
+                  <div className="sim-issues">
+                    <span>
+                      Multi-strategy{' '}
+                      <b style={{ color: tone(report.netAfterExit) }}>{money(report.netAfterExit)}</b>
+                    </span>
+                    <span>
+                      NR7 gap{' '}
+                      <b style={{ color: tone(baseline.netAfterExit) }}>{money(baseline.netAfterExit)}</b>
+                    </span>
+                    <span>
+                      Difference{' '}
+                      <b style={{ color: tone(report.netAfterExit - baseline.netAfterExit) }}>
+                        {money(report.netAfterExit - baseline.netAfterExit)}
+                      </b>
+                    </span>
+                    {report.bestWin != null && (
+                      <span>
+                        Without largest win{' '}
+                        <b style={{ color: tone(report.netAfterExit - report.bestWin) }}>
+                          {money(report.netAfterExit - report.bestWin)}
+                        </b>
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+              <h3>Opening price sensitivity · {pricing.name}</h3>
+              <small>
+                Experimental setup. Daily candles cannot confirm the fill after the opening print. Each
+                scenario recalculates entries, quantities and net P&amp;L including an estimated sale of open
+                positions.
+              </small>
+              <div className="sim-issues">
+                {entryStress.map(({ bps, count, net }) => (
+                  <span key={bps}>
+                    Open + {(bps / 100).toFixed(2)}% · {count} entered ·{' '}
+                    <b style={{ color: tone(net) }}>{count ? money(net) : 'No trades'}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {usable && !result.log.some((p) => p.qty) && (
             <div className="sim-issues">
               <span className="sim-caution">No entries</span>
@@ -466,6 +692,7 @@ export default function SwingPortfolio() {
           )}
         </section>
       )}
+      {comparisons && <StockReplay comparisons={comparisons} variant={variant} />}
       {report && <Coverage report={report} input={input} loading={loading} retry={retry} />}
       {usable && (
         <>
@@ -660,6 +887,12 @@ function Research({ report, result, partial }) {
               ['Net result', result.net],
               ['Closed P&L', report.realized],
               ['Open P&L', report.unrealized],
+              ...(result.openExitCost > 0
+                ? [
+                    ['Estimated open position exit costs', -result.openExitCost],
+                    ['Net if sold at last marks', report.netAfterExit],
+                  ]
+                : []),
               ['Largest closed win', report.bestWin],
               ['Net excluding largest win', report.withoutBestWin],
               ['If costs doubled', report.doubleCosts],

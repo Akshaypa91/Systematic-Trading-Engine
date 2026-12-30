@@ -143,9 +143,7 @@
 .sim-fee-options button[aria-pressed=true] {background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--cyan)}
 .sim-fee-options strong {text-align:right;overflow-wrap:anywhere}
 @media(min-width:961px){
-  .sim-choice {grid-template-columns:repeat(12,minmax(0,1fr))}
-  .sim-choice button {grid-column:span 3}
-  .sim-choice button:nth-child(n+5) {grid-column:span 4}
+  .sim-choice {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:960px){
   .sim-choice {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -156,3 +154,24 @@
   .sim-fee-options button {grid-template-columns:1fr 1fr}
   .sim-fee-options span {grid-row:2;grid-column:1/-1;font-size:12px}
 }
+
+.sim-stock label {color:var(--text-muted);font-size:12px;min-width:0}
+.sim-stock select {font-size:14px}
+.sim-votes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sim-votes > div {padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-elevated);overflow-wrap:anywhere}
+.sim-votes span {margin-left:8px;font-weight:600}
+.sim-votes small {margin-top:4px;font-variant-numeric:tabular-nums}
+.sim-stock .sim-table {margin:10px 0;max-height:335px}
+.sim-stock .sim-table :is(td,th):last-child {text-align:left;white-space:normal;min-width:190px}
+.sim-stock .sim-table th {position:sticky;top:0;background:var(--bg-elevated)}
+.sim-stock .sim-selected {background:color-mix(in srgb,var(--cyan) 9%,transparent)}
+.sim-stock .sim-selected td:first-child {color:var(--cyan);font-weight:600}
+@media(max-width:760px){
+  .sim-votes {grid-template-columns:minmax(0,1fr)}
+  .sim-votes > div {padding:9px}
+  .sim-stock h2 {width:100%}
+  .sim-stock select {font-size:16px}
+  .sim-stock .sim-table :is(td,th):first-child {position:sticky;left:0;background:var(--bg-elevated);white-space:normal;min-width:96px}
+  .sim-stock .sim-table th:first-child {z-index:1}
+}
+.sim-sensitivity .sim-issues + h3 {margin-top:14px}

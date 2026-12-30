@@ -5,6 +5,7 @@ import {
   prepare,
   simulate,
   continuity,
+  trendReturns,
   variants,
   feeModels,
 } from '../src/utils/swingPortfolio.js';
@@ -23,6 +24,7 @@ function fixture(n = 1) {
     t2: 120,
     atr: 2,
     pivot: 100,
+    trend: [0.1, 0.2, 0.3],
     ranges: [5, 6, 4, 5, 4, 5],
   }));
   const books = new Map(plans.map((p) => [p.symbol, new Map(sessions.map((d) => [d, { ...bar }]))]));
@@ -159,7 +161,7 @@ test('comparisons isolate filter decisions across funding modes', () => {
       const run = simulate(f, 10000, mode, variant);
       assert.equal(
         run.log[0].status,
-        variants[variant].steady || variant === 'nr7'
+        variants[variant].steady || variants[variant].nr7 || variants[variant].consensus
           ? 'Skipped'
           : mode !== 'reset' && ['runner', 'retest'].includes(variant)
             ? 'Open'
@@ -288,4 +290,137 @@ test('NR7 requires six strictly wider prior ranges, and never fills on incomplet
   assert.match(run().reason, /No seven-session/);
   f.books.get('S0').delete(sessions[2]);
   assert.equal(run().status, 'Missing');
+});
+
+function gapFixture() {
+  const f = fixture();
+  f.plans[0].atr = 4;
+  const prices = f.books.get('S0');
+  for (const d of sessions.slice(2)) prices.set(d, { ...bar, o: 102.2, l: 101.6, h: 104, c: 103 });
+  return f;
+}
+const gapRun = (input, bps = 5) => simulate(input, 10000, 'compound', 'nr7Gap', 'upstox', bps);
+
+test('NR7 gap cannot enter on an intraday high, chase T1, or enter before confirmation', () => {
+  const f = gapFixture();
+  const day = f.books.get('S0').get(sessions[2]);
+  day.o = 102;
+  day.h = 140;
+  const [miss] = gapRun(f).log;
+  assert.equal(miss.attempt, sessions[2]);
+  assert.equal(miss.confirmed, sessions[1]);
+  assert.equal(miss.status, 'Skipped');
+  assert.match(miss.reason, /below NR7/);
+  day.o = 108.1;
+  assert.match(gapRun(f).log[0].reason, /already reached T1/);
+  day.o = 108;
+  assert.match(gapRun(f, 50).log[0].reason, /slippage reached T1/);
+  f.books.get('S0').delete(sessions[1]);
+  assert.equal(gapRun(f).log[0].status, 'Missing');
+});
+
+test('NR7 gap sizes the opening stop with full Upstox delivery costs and respects risk under adverse fills', () => {
+  const f = gapFixture();
+  const before = structuredClone(f);
+  const p = gapRun(f).log[0];
+  assert.equal(p.status, 'Open');
+  assert.equal(p.initialStop, 101.2);
+  assert.equal(p.rangeStop, 98.9);
+  assert.equal(p.fill, 102.25);
+  assert.ok(p.risk <= 100 && p.risk > 70.8 && p.invested <= 2500 && p.netReward >= p.risk);
+  const delayed = gapRun(f, 50).log[0];
+  assert.ok(delayed.fill > p.fill && (!delayed.qty || delayed.qty < p.qty));
+  assert.deepEqual(f, before);
+  assert.throws(() => gapRun(f, -1), RangeError);
+  assert.throws(() => gapRun(f, NaN), RangeError);
+});
+
+test('NR7 gap distinguishes estimated liquidation, same-day fees and realized delivery results', () => {
+  const f = gapFixture();
+  const r = gapRun(f),
+    p = r.log[0];
+  const report = replayReport(r);
+  const sale = Number((p.mark * 0.9995).toFixed(2)) * p.qty;
+  const fees = feeModels.upstox.fee(sale, true);
+  assert.equal(report.netAfterExit, Number((sale - fees - p.invested).toFixed(2)));
+  assert.equal(report.realized, 0);
+  assert.equal(r.openExitCost, p.exitCost);
+  const book = f.books.get('S0');
+  book.get(sessions[3]).l = 100;
+  const overnight = gapRun(f);
+  assert.equal(overnight.log[0].held, 2);
+  assert.equal(overnight.net, -p.risk);
+  assert.equal(overnight.openExitCost, 0);
+  book.get(sessions[2]).l = 100;
+  const sameDay = gapRun(f);
+  assert.equal(sameDay.log[0].held, 1);
+  assert.ok(sameDay.fees < overnight.fees);
+  assert.equal(replayReport(sameDay).netAfterExit, sameDay.net);
+  assert.equal(sameDay.cash, 10000 + sameDay.net);
+});
+
+const consensus = (f) => simulate(f, 10000, 'compound', 'consensus', 'upstox');
+
+test('multi-horizon trend ends before the breakout and represents a single vote', () => {
+  const past = Array.from({ length: 128 }, (_, i) => ({ c: 100 + i }));
+  const prior = trendReturns(past);
+  assert.deepEqual(prior, [226 / 205 - 1, 226 / 163 - 1, 226 / 100 - 1]);
+  past.at(-1).c = 1;
+  assert.deepEqual(trendReturns(past), prior);
+  assert.equal(trendReturns(past.slice(1)), null);
+  const f = gapFixture();
+  f.plans[0].ranges.fill(1);
+  const p = consensus(f).log[0];
+  assert.equal(p.votes.count, 1);
+  assert.equal(p.status, 'Skipped');
+  assert.equal(p.qty, undefined);
+});
+
+test('two votes on the same completed candle qualify only the following open', () => {
+  const f = gapFixture();
+  const initial = structuredClone(f);
+  const [p] = consensus(f).log;
+  assert.equal(p.votes.count, 2);
+  assert.ok(p.votes.narrow && p.votes.momentum && !p.votes.pullback);
+  assert.equal(p.confirmed, sessions[1]);
+  assert.equal(p.attempt, sessions[2]);
+  assert.ok(p.qty > 0 && p.risk <= 100 && p.netReward >= p.risk);
+  assert.deepEqual(f, initial);
+  f.books.get('S0').get(sessions[2]).o = 102;
+  f.books.get('S0').get(sessions[3]).h = 180;
+  const [skip] = consensus(f).log;
+  assert.equal(skip.status, 'Skipped');
+  assert.equal(skip.confirmed, p.confirmed);
+  assert.deepEqual(skip.votes, p.votes);
+  assert.match(skip.reason, /below confirmation/);
+});
+
+test('falling price and lower volume can confirm momentum without NR7, and all three votes buy just once', () => {
+  const f = gapFixture();
+  f.plans[0].ranges.fill(1);
+  const b = f.books.get('S0').get(sessions[1]);
+  Object.assign(b, { c: 100.5, v: 200000 });
+  let p = consensus(f).log[0];
+  assert.ok(p.qty && p.votes.pullback && !p.votes.narrow);
+  f.plans[0].ranges.fill(5);
+  f.plans.push(structuredClone(f.plans[0]));
+  const r = consensus(f);
+  assert.equal(r.log[0].votes.count, 3);
+  assert.equal(r.log.filter((x) => x.qty).length, 1);
+  assert.equal(r.log[1].reason, 'Already holding this stock');
+  assert.equal(r.net, r.log[0].pnl);
+  f.plans[0].trend = [-0.1, 0.1, 0.2];
+  p = consensus(f).log[0];
+  assert.ok(p.qty && !p.votes.momentum && p.votes.count === 2);
+});
+
+test('consensus never treats missing inputs or invalidated breakouts as a buy', () => {
+  const f = gapFixture();
+  f.plans[0].trend = null;
+  assert.equal(consensus(f).log[0].status, 'Missing');
+  f.plans[0].trend = [0.1, 0.1, 0.1];
+  f.books.get('S0').get(sessions[1]).l = 96;
+  assert.equal(consensus(f).log[0].status, 'Skipped');
+  f.books.get('S0').delete(sessions[1]);
+  assert.equal(consensus(f).log[0].status, 'Missing');
 });

@@ -16,7 +16,16 @@ export const variants = {
   runner: { name: 'ATR runner', netRisk: true, runner: true },
   retest: { name: 'Breakout retest', netRisk: true, retest: true },
   nr7: { name: 'NR7 continuation', netRisk: true, runner: true, nr7: true },
+  nr7Gap: { name: 'NR7 gap', netRisk: true, runner: true, nr7: true, gap: true },
+  consensus: { name: 'Multi-strategy', netRisk: true, runner: true, consensus: true, gap: true },
 };
+
+// Anchor all three horizons to the close BEFORE the breakout. They make up
+// one trend vote, so correlated lookbacks cannot outvote price and volume.
+export function trendReturns(past) {
+  if (past.length < 128) return null;
+  return [21, 63, 126].map((n) => past.at(-2).c / past.at(-2 - n).c - 1);
+}
 
 // Research variant inspired by Da, Gurun & Warachka (2014). Our fixed
 // quarter window and best-day exclusion are hypotheses, not the paper's rule.
@@ -102,6 +111,7 @@ export function prepare(signals, series, through = completedDate()) {
         checks,
         factors,
         continuity: continuity(past),
+        trend: trendReturns(past),
         entry: round(r.levels.entry),
         stop: round(r.levels.sl),
         target: round(r.levels.t1),
@@ -191,16 +201,21 @@ function retestSession(p, dates, first, book) {
 
 // Look for a seven-session range contraction AFTER the initial breakout.
 // The high and low are only actionable once the narrow day has closed.
-function narrowSession(p, dates, first, book) {
+function consolidationSession(p, dates, first, book, consensus) {
   if (p.ranges?.length !== 6) {
     p.status = 'Missing';
     p.reason = 'Missing pre-breakout ranges';
     return;
   }
+  if (consensus && (p.trend?.length !== 3 || !p.trend.every(Number.isFinite))) {
+    p.status = 'Missing';
+    p.reason = 'Missing prior momentum history';
+    return;
+  }
   const prior = [...p.ranges];
   for (let i = first; i < first + 5; i++) {
     if (!dates[i]) {
-      p.reason = 'Waiting for a narrow range day';
+      p.reason = consensus ? 'Waiting for two confirmations' : 'Waiting for a narrow range day';
       return;
     }
     const b = book?.get(dates[i]);
@@ -215,20 +230,49 @@ function narrowSession(p, dates, first, book) {
       return;
     }
     const range = round(b.h - b.l);
-    if (range > 0 && range < Math.min(...prior)) {
+    const narrow = range > 0 && range < Math.min(...prior);
+    if (consensus) {
+      const prev = book.get(dates[i - 1]);
+      if (!prev) {
+        p.status = 'Missing';
+        p.reason = 'Missing previous session for volume comparison';
+        return;
+      }
+      const pullback = b.c < prev.c && b.v > 0 && b.v < prev.v;
+      const momentum = p.trend.every((r) => r > 0);
+      p.votes = {
+        date: dates[i],
+        count: [narrow, pullback, momentum].filter(Boolean).length,
+        narrow,
+        pullback,
+        momentum,
+        range,
+        priorMin: Math.min(...prior),
+        close: b.c,
+        previousClose: prev.c,
+        volume: b.v,
+        previousVolume: prev.v,
+      };
+    }
+    // Lock the first qualifying close, even if the following open misses.
+    if (consensus ? p.votes.count >= 2 : narrow) {
       p.confirmed = dates[i];
       p.entry = round(b.h * 1.001);
       p.stop = Math.max(p.stop, round(b.l * 0.999));
       p.t1 = round(p.entry + 1.5 * p.atr);
       p.target = round(p.entry + 3 * p.atr);
-      p.reason = 'Narrow range confirmed, waiting for next session';
+      p.reason = consensus
+        ? 'Two or more checks passed, waiting for next open'
+        : 'Narrow range confirmed, waiting for next session';
       return dates[i + 1];
     }
     prior.shift();
     prior.push(range);
   }
   p.status = 'Skipped';
-  p.reason = 'No seven-session range contraction in five sessions';
+  p.reason = consensus
+    ? 'Fewer than two checks passed together in five sessions'
+    : 'No seven-session range contraction in five sessions';
 }
 
 const sellFill = (price) => round(price * 0.9995);
@@ -260,7 +304,10 @@ export function simulate(
   mode,
   variant = 'original',
   feeModel = 'legacy',
+  entryBps = 5,
 ) {
+  if (!Number.isFinite(entryBps) || entryBps < 0 || entryBps > 10000)
+    throw new RangeError('Invalid entry slippage');
   if (!Object.hasOwn(feeModels, feeModel)) throw new RangeError('Unknown fee model');
   const fee = feeModels[feeModel].fee;
   if (!Object.hasOwn(variants, variant)) throw new RangeError('Invalid replay variant');
@@ -298,7 +345,11 @@ export function simulate(
       continue;
     }
     if (policy.runner || policy.retest) {
-      if (!(p.t2 > p.target && p.atr > 0 && (!(policy.retest || policy.nr7) || p.pivot > 0))) {
+      if (!(
+        p.t2 > p.target &&
+        p.atr > 0 &&
+        (!(policy.retest || policy.nr7 || policy.consensus) || p.pivot > 0)
+      )) {
         p.status = 'Missing';
         p.reason = 'Missing breakout levels';
         continue;
@@ -314,8 +365,12 @@ export function simulate(
       }
       continue;
     }
-    const setup = policy.nr7 ? narrowSession : policy.retest ? retestSession : null;
-    const next = setup ? setup(p, dates, first, books.get(p.symbol)) : dates[first];
+    const next =
+      policy.nr7 || policy.consensus
+        ? consolidationSession(p, dates, first, books.get(p.symbol), policy.consensus)
+        : policy.retest
+          ? retestSession(p, dates, first, books.get(p.symbol))
+          : dates[first];
     if (!next) continue;
     if (!orders.has(next)) orders.set(next, []);
     orders.get(next).push(p);
@@ -368,6 +423,26 @@ export function simulate(
           p.reason = 'Already holding this stock';
           continue;
         }
+        // Use the first opening print only. A later high cannot qualify a gap.
+        // Set the stop BEFORE sizing, then reserve the full delivery round trip.
+        if (policy.gap) {
+          p.openPrice = bar.o;
+          if (bar.o < p.entry || bar.o >= p.t1) {
+            p.reason =
+              bar.o < p.entry
+                ? policy.consensus
+                  ? 'Open below confirmation trigger'
+                  : 'Open below NR7 trigger'
+                : 'Open already reached T1';
+            continue;
+          }
+          p.rangeStop = p.stop;
+          p.stop = Math.max(p.stop, round(bar.o - 0.25 * p.atr));
+          if (p.stop >= bar.o) {
+            p.reason = 'No room for a stop below the open';
+            continue;
+          }
+        }
         if (bar.o <= p.stop || bar.o >= p.target) {
           p.reason = 'Open outside stop and target';
           continue;
@@ -376,12 +451,16 @@ export function simulate(
           p.reason = 'Opened below the reclaimed breakout level';
           continue;
         }
-        if (!policy.retest && bar.h < p.entry) {
+        if (!policy.retest && !policy.gap && bar.h < p.entry) {
           p.reason = 'Next session never reached entry';
           continue;
         }
         const reference = policy.retest ? bar.o : Math.max(bar.o, p.entry);
-        const fill = round(reference * 1.0005);
+        const fill = round(reference * (1 + entryBps / 10000));
+        if (policy.gap && fill >= p.t1) {
+          p.reason = 'Estimated entry after slippage reached T1';
+          continue;
+        }
         const base = equity();
         const reserved = sum(positions, (x) =>
           Math.max(x.risk, x.mark * x.qty - sellFill(x.stop) * x.qty + fee(sellFill(x.stop) * x.qty, true)),
@@ -433,6 +512,9 @@ export function simulate(
             'All eight rules passed.',
             policy.steady && 'Steady momentum confirmed.',
             policy.nr7 && 'Price broke above the narrowest range in seven sessions.',
+            policy.consensus && p.votes.count + ' of 3 checks passed on ' + p.votes.date + '.',
+            policy.gap &&
+              'The session opened above the confirmation high and below T1. The stop is at most one quarter of the signal ATR below the open.',
             policy.retest && 'Breakout level reclaimed. Entered at the following open.',
             policy.runner && 'T2 used for risk screening. Exit follows a rising stop.',
             policy.netRisk && 'Net reward covers planned stop loss.',
@@ -528,7 +610,13 @@ export function simulate(
       halted,
     });
   }
-  for (const p of positions) p.pnl = round(p.qty * p.mark - p.invested);
+  // A hypothetical later delivery sale at the last mark. Keep it separate
+  // from the ledger so no cash or exit is booked before it actually occurs.
+  for (const p of positions) {
+    p.pnl = round(p.qty * p.mark - p.invested);
+    const sale = sellFill(p.mark) * p.qty;
+    p.exitCost = round(p.qty * p.mark - sale + fee(sale, true));
+  }
   return {
     months,
     curve,
@@ -539,6 +627,7 @@ export function simulate(
     net: round(sum(months, (m) => m.pnl)),
     deposits: round(sum(months, (m) => m.deposit)),
     fees: round(sum(log, (p) => p.fees || 0)),
+    openExitCost: round(sum(positions, (p) => p.exitCost)),
     slippage: round(sum(log, (p) => p.slippage || 0)),
   };
 }
