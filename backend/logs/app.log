@@ -63507,3 +63507,13 @@
 {"level":"warn","message":"[MarketData] TwelveData BAJFINANCE: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 18:02:03.810"}
 {"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: getaddrinfo ENOTFOUND api.twelvedata.com","timestamp":"2026-12-30 18:02:03.811"}
 {"level":"warn","message":"[MarketData] TwelveData KOTAKBANK: timeout of 8000ms exceeded","timestamp":"2026-12-30 18:09:15.833"}
+{"level":"info","message":"[MarketData] CB RESET nse","timestamp":"2026-12-30 18:12:24.439"}
+{"level":"warn","message":"[MarketData] NSE SBIN: Request failed with status code 403","timestamp":"2026-12-30 18:12:24.630"}
+{"level":"info","message":"[MarketData] CB RESET finnhub","timestamp":"2026-12-30 18:12:24.839"}
+{"level":"warn","message":"[MarketData] Finnhub SBIN: Finnhub bad price 0","timestamp":"2026-12-30 18:12:25.079"}
+{"level":"warn","message":"[MarketData] NSE AXISBANK: Request failed with status code 403","timestamp":"2026-12-30 18:12:25.106"}
+{"level":"warn","message":"[MarketData] Finnhub AXISBANK: Finnhub bad price 0","timestamp":"2026-12-30 18:12:25.648"}
+{"level":"warn","message":"[MarketData] CB OPEN nse — 15min cooldown","timestamp":"2026-12-30 18:12:25.678"}
+{"level":"warn","message":"[MarketData] NSE BAJFINANCE: Request failed with status code 403","timestamp":"2026-12-30 18:12:25.679"}
+{"level":"warn","message":"[MarketData] CB OPEN finnhub — 15min cooldown","timestamp":"2026-12-30 18:12:26.115"}
+{"level":"warn","message":"[MarketData] Finnhub BAJFINANCE: Finnhub bad price 0","timestamp":"2026-12-30 18:12:26.115"}
