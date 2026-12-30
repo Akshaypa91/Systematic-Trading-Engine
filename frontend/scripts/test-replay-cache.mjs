@@ -112,3 +112,22 @@ test('manual retry targets failed symbols only and master fetches coalesce', asy
   assert.equal((await universe())[0].symbol, 'M&M');
   assert.equal(calls, 1);
 });
+
+test('market replay overlaps two batches and keeps the same cache coverage', async () => {
+  const { options, requests } = provider('pipeline');
+  let active = 0, peak = 0;
+  const market = {
+    ...options,
+    full: false,
+    request: async (...args) => {
+      peak = Math.max(peak, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      active--;
+      return options.request(...args);
+    },
+  };
+  assert.equal((await loadHistories(market)).results.size, 108);
+  assert.equal(peak, 2);
+  assert.equal((await loadHistories(market)).cached, 108);
+  assert.equal(requests.length, 5);
+});

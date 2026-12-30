@@ -153,6 +153,9 @@ export async function loadHistories({
       if (!cancelled?.()) update();
     }
   }
-  await Promise.all(Array.from({ length: request ? 1 : 4 }, worker));
+  // Pipeline market batches so slow symbols and IndexedDB writes don't idle
+  // the server's bounded pool. Keep large full-history responses sequential.
+  const workers = request ? (full ? 1 : 2) : 4;
+  await Promise.all(Array.from({ length: workers }, worker));
   return { results, cached, throttled };
 }

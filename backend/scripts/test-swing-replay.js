@@ -49,6 +49,13 @@ async function main() {
   assert.equal(windowFor(now - 1).through, '2025-09-30');
   assert.equal(screen('SMALL', [breakout], window).short, true);
   assert.deepEqual(screen('X', [...bars, breakout], windowFor(now - 1)).dates, []);
+  // Equal to the prior high qualifies. An older high outside 252 bars is ignored.
+  const highs = bars.map(b => ({ ...b }));
+  highs[0].h = 150;
+  highs.at(-2).h = breakout.c;
+  assert.deepEqual(screen('X', [...highs, breakout], window).dates, [breakout.t]);
+  highs.at(-2).h += 0.01;
+  assert.deepEqual(screen('X', [...highs, breakout], window).dates, []);
   const query = {
     symbols: ['M&M', 'M&M', 'MISS', ...Array.from({ length: 22 }, (_, i) => 'S' + i)].join(','),
   };

@@ -10,6 +10,8 @@ let active = 0,
   resumeAt = 0;
 const waiting = [];
 const screened = new Map();
+// Each cutoff is shared by every stock traded on this session.
+const cutoffs = new Map();
 let period;
 
 function windowFor(now) {
@@ -37,12 +39,21 @@ function screen(symbol, candles, { from, through }) {
   for (let i = 209; i < bars.length; i++) {
     const b = bars[i];
     if (b.t < from) continue;
-    const cutoff = new Date(Date.parse(b.t) - 400 * 86400000).toISOString().slice(0, 10);
+    if (!cutoffs.has(b.t)) {
+      cutoffs.set(b.t, new Date(Date.parse(b.t) - 400 * 86400000).toISOString().slice(0, 10));
+    }
+    const cutoff = cutoffs.get(b.t);
     while (bars[first].t < cutoff) first++;
     if (i - first < 209) continue;
     eligible = true;
     // Cheap necessary conditions, then exactly the live scanner's rules.
     if (b.c <= 50 || b.c * b.v <= 20000000 || b.c <= bars[i - 1].c * 1.005) continue;
+    // Most sessions fail the prior-high test. Stop on the first higher
+    // candle before allocating arrays and calculating ATR and moving averages.
+    let j = i - 1;
+    const start = Math.max(first, i - 252);
+    while (j >= start && bars[j].h <= b.c) j--;
+    if (j >= start) continue;
     if (evaluateSwing(bars.slice(first, i + 1)).breakout) dates.push(b.t);
   }
   return { symbol, dates, short: !eligible };
@@ -86,6 +97,7 @@ async function replayBatch(query, now = Date.now()) {
   if (period !== window.through) {
     period = window.through;
     screened.clear();
+    cutoffs.clear();
   }
   const records = await Promise.all(symbols.map((s) => one(s, query.full === '1', now, window)));
   return { ...window, records };
