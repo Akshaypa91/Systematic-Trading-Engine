@@ -477,7 +477,7 @@ export default function SwingStrategy() {
 
         {/* ── Did it work? Monthly scorecard sits between the signals and the
             history, so the numbers are read before the next trade is taken. ── */}
-        <SwingPerformance />
+        <SwingPerformance key={scan?.at?.getTime() || 0} />
 
         {/* ── Signal history (persisted server-side, deduped per day) ── */}
         {history.length > 0 && (

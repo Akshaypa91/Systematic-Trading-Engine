@@ -148,7 +148,7 @@ console.log('\nunscored is not the same as open');
   const { overall } = summarise(rows);
   ok('counts unscored separately', overall.unscored === 1, String(overall.unscored));
   ok('counts open separately',     overall.open === 1, String(overall.open));
-  ok('verdict tells the user to re-score', /Re-score/i.test(overall.verdict), overall.verdict);
+  ok('verdict explains automatic scoring', /automatic scoring/i.test(overall.verdict), overall.verdict);
 
   const openOnly = summarise([{ signal_date: '2026-07-06', entry: 100, sl: 90, t1: 120, outcome: 'OPEN' }]);
   ok('all-open verdict mentions the window', /window/i.test(openOnly.overall.verdict), openOnly.overall.verdict);

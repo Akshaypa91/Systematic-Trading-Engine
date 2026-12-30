@@ -133,7 +133,8 @@ export const swingAPI = {
   run:     () => api.post('/swing/scan/run'),
   history: (limit) => api.get('/swing/history', { params: { limit } }),
   // refresh: false | true (pending only) | 'all' (re-score everything)
-  performance: (refresh) => api.get('/swing/performance', { params: refresh ? { refresh: refresh === 'all' ? 'all' : 1 } : {} }),
+  scorePerformance: () => api.post('/swing/performance/score'),
+  performance: (refresh) => api.get('/swing/performance', { timeout: refresh ? 180000 : 30000, params: refresh ? { refresh: refresh === 'all' ? 'all' : 1 } : {} }),
 };
 
 export const manualTradeAPI = {

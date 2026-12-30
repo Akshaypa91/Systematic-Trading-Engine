@@ -265,7 +265,8 @@ async function autoPaperJob() {
 
 // Resolve swing signals whose outcome is still unknown (or still open).
 async function swingOutcomesJob() {
-  const r = await require('../services/swingOutcomes').evaluatePending({ limit: 200 });
+  const r = await require('../services/swingOutcomes').autoScore();
+  if (!r) return;
   logger.info(`[Scheduler] Swing outcomes: checked=${r.checked} resolved=${r.resolved}`);
 }
 
@@ -283,7 +284,7 @@ function start() {
   // Score yesterday's swing signals against real prices. Daily is enough — the
   // signals are daily-resolution — and it runs outside market hours because it
   // reads settled closes, not live ticks.
-  registerJob('SWING_OUTCOMES',    swingOutcomesJob,     12 * 60 * 60 * 1000,      { marketHoursOnly: false, runOnStart: false });
+  registerJob('SWING_OUTCOMES',    swingOutcomesJob,     5 * 60 * 1000,            { marketHoursOnly: false, runOnStart: true });
 
   // One-shot backfill ~90s after boot so a fresh deploy (or free-tier cold
   // start that never reaches the weekly timer) still refreshes corp actions.

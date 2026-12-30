@@ -28,6 +28,11 @@ router.get('/history', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/performance/score', requireAuth, (req, res) => {
+  const scoring = require('../services/swingOutcomes').startScoring();
+  res.status(202).json({ success: true, scoring });
+});
+
 // Monthly win rate + expectancy over the recorded signals, scored against real
 // prices. `?refresh=1` re-checks pending/open signals first (slower).
 router.get('/performance', requireAuth, async (req, res) => {
@@ -36,7 +41,7 @@ router.get('/performance', requireAuth, async (req, res) => {
     // refresh=1 → score pending/open only. refresh=all → re-score everything,
     // which is what you want after changing the horizon.
     if (req.query.refresh === '1' || req.query.refresh === 'all') {
-      await outcomes.evaluatePending({ limit: 200, force: req.query.refresh === 'all' });
+      await outcomes.evaluatePending({ force: req.query.refresh === 'all' });
     }
     res.json({ success: true, ...(await outcomes.getPerformance()) });
   } catch (err) {

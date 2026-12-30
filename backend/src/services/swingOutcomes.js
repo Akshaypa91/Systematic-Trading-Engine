@@ -55,7 +55,7 @@ function resolveOutcome(sig, bars, horizon = HORIZON_BARS) {
 
   // A non-positive risk means a malformed signal (stop at or above entry).
   // R-multiples would be meaningless, so refuse rather than emit a number.
-  if (!(risk > 0) || !Number.isFinite(entry) || !Number.isFinite(t1)) {
+  if (!(sl > 0 && risk > 0 && t1 > entry && Number.isFinite(t1))) {
     return { outcome: 'OPEN', exitPrice: null, exitDate: null, rMultiple: null, barsHeld: 0 };
   }
 
@@ -129,75 +129,46 @@ function _dayOf(v) {
 function summarise(rows) {
   const byMonth = new Map();
 
-  const blank = (month) => ({
+  const blank = month => ({
     month, signals: 0, open: 0, unscored: 0, decided: 0,
-    wins: 0, losses: 0, expired: 0,
-    winRatePct: null, avgR: null, totalR: 0,
-    breakevenWinRatePct: null, _rrSum: 0, _rrN: 0,
+    wins: 0, losses: 0, flat: 0, expired: 0, gains: 0, lossesR: 0,
   });
-
-  for (const r of rows) {
-    const month = _monthOf(r.signal_date);
+  const overall = blank();
+  for (const row of rows) {
+    const month = _monthOf(row.signal_date);
     if (!byMonth.has(month)) byMonth.set(month, blank(month));
-    const m = byMonth.get(month);
-    m.signals++;
-
-    // Reward:risk as PLANNED — this is what sets the bar the win rate must clear.
-    const entry = Number(r.entry), sl = Number(r.sl), t1 = Number(r.t1);
-    if (entry > sl && Number.isFinite(t1)) {
-      m._rrSum += (t1 - entry) / (entry - sl);
-      m._rrN++;
+    const r = Number(row.r_multiple);
+    for (const m of [overall, byMonth.get(month)]) {
+      m.signals++;
+      if (row.outcome === 'OPEN') { m.open++; continue; }
+      if (!['TARGET', 'STOPPED', 'EXPIRED'].includes(row.outcome) ||
+          row.r_multiple == null || row.r_multiple === '' || !Number.isFinite(r)) {
+        m.unscored++;
+        continue;
+      }
+      m.decided++;
+      if (row.outcome === 'EXPIRED') m.expired++;
+      if (r > 0) { m.wins++; m.gains += r; }
+      else if (r < 0) { m.losses++; m.lossesR -= r; }
+      else m.flat++;
     }
-
-    // "Never scored" and "scored, still undecided" are different states. Lumping
-    // them together showed 17 signals as though 17 trades were running, when in
-    // fact none had been checked against prices yet.
-    if (!r.outcome)           { m.unscored++; continue; }
-    if (r.outcome === 'OPEN') { m.open++;     continue; }
-    m.decided++;
-    m.totalR += Number(r.r_multiple) || 0;
-    if (r.outcome === 'TARGET')       m.wins++;
-    else if (r.outcome === 'STOPPED') m.losses++;
-    else if (r.outcome === 'EXPIRED') { m.expired++; if ((Number(r.r_multiple) || 0) > 0) m.wins++; else m.losses++; }
   }
 
-  const months = [...byMonth.values()].map(m => {
-    if (m.decided > 0) {
-      m.winRatePct = +((m.wins / m.decided) * 100).toFixed(1);
-      m.avgR       = +(m.totalR / m.decided).toFixed(3);
-      m.totalR     = +m.totalR.toFixed(2);
-    }
-    if (m._rrN > 0) {
-      const rr = m._rrSum / m._rrN;
-      m.avgRR = +rr.toFixed(2);
-      // Break-even win rate for a payoff of `rr`: w·rr = (1−w)·1  →  w = 1/(1+rr)
-      m.breakevenWinRatePct = +((1 / (1 + rr)) * 100).toFixed(1);
-    }
-    delete m._rrSum; delete m._rrN;
-    return m;
-  }).sort((a, b) => b.month.localeCompare(a.month));
-
-  // Overall = sum of parts, recomputed (never averaged from monthly averages).
-  const all = months.reduce((a, m) => {
-    a.signals += m.signals; a.open += m.open; a.unscored += m.unscored; a.decided += m.decided;
-    a.wins += m.wins; a.losses += m.losses; a.expired += m.expired;
-    a.totalR += m.totalR || 0;
-    return a;
-  }, { signals: 0, open: 0, unscored: 0, decided: 0, wins: 0, losses: 0, expired: 0, totalR: 0 });
-
-  all.totalR = +all.totalR.toFixed(2);
-  if (all.decided > 0) {
-    all.winRatePct = +((all.wins / all.decided) * 100).toFixed(1);
-    all.avgR       = +(all.totalR / all.decided).toFixed(3);
-  } else { all.winRatePct = null; all.avgR = null; }
-
-  const rrMonths = months.filter(m => m.avgRR != null);
-  if (rrMonths.length) {
-    const rr = rrMonths.reduce((s, m) => s + m.avgRR * m.signals, 0)
-             / rrMonths.reduce((s, m) => s + m.signals, 0);
-    all.avgRR = +rr.toFixed(2);
-    all.breakevenWinRatePct = +((1 / (1 + rr)) * 100).toFixed(1);
+  function finish({ gains, lossesR, ...m }) {
+    const total = gains - lossesR;
+    const payoff = m.wins && m.losses ? (gains / m.wins) / (lossesR / m.losses) : null;
+    // Flat exits contribute zero R and remain in the win-rate denominator.
+    return {
+      ...m, totalR: +total.toFixed(3),
+      winRatePct: m.decided ? +(100 * m.wins / m.decided).toFixed(1) : null,
+      avgR: m.decided ? +(total / m.decided).toFixed(3) : null,
+      avgRR: payoff == null ? null : +payoff.toFixed(2),
+      breakevenWinRatePct: payoff == null ? null
+        : +(100 * (m.wins + m.losses) / m.decided / (1 + payoff)).toFixed(1),
+    };
   }
+  const months = [...byMonth.values()].map(finish).sort((a, b) => b.month.localeCompare(a.month));
+  const all = finish(overall);
 
   // Sample-size honesty. Below ~30 decided trades a win rate is noise, and
   // saying so is more useful than printing it with a decimal point.
@@ -206,13 +177,11 @@ function summarise(rows) {
     ? 'No signals recorded yet — nothing to score.'
     : all.decided === 0
     ? (all.unscored > 0
-        ? `${all.unscored} signal${all.unscored === 1 ? '' : 's'} not scored yet — run Re-score to check them against real prices.`
+        ? `${all.unscored} signal${all.unscored === 1 ? '' : 's'} awaiting automatic scoring against daily prices.`
         : `${all.open} signal${all.open === 1 ? '' : 's'} still within the ${HORIZON_BARS}-session window — no outcome to report yet.`)
     : !all.reliable
       ? `Only ${all.decided} resolved trades — too few to conclude anything. Treat this as a sanity check, not a result.`
-      : all.avgR > 0
-        ? `Positive expectancy: ${all.avgR}R per trade over ${all.decided} trades.`
-        : `Negative expectancy: ${all.avgR}R per trade. A ${all.winRatePct}% win rate does not cover a ${all.avgRR}:1 payoff — breakeven needs ${all.breakevenWinRatePct}%.`;
+      : `Average result across ${all.decided} resolved signals is ${all.avgR}R.`;
 
   return { months, overall: all, horizonBars: HORIZON_BARS };
 }
@@ -221,16 +190,10 @@ function summarise(rows) {
 // Yahoo daily bars: no broker session required, so performance can be scored
 // even when Upstox is disconnected. Swing signals are daily-resolution anyway.
 
-const _barCache = new Map();   // symbol → { at, bars }
-const BAR_TTL_MS = 30 * 60 * 1000;
-
-async function fetchDailyBars(symbol) {
-  const hit = _barCache.get(symbol);
-  if (hit && Date.now() - hit.at < BAR_TTL_MS) return hit.bars;
-
-  const to   = Math.floor(Date.now() / 1000);
-  const from = to - 400 * 24 * 60 * 60;
-  const res  = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}.NS`, {
+async function fetchDailyBars(symbol, start) {
+  const to = Math.floor(Date.now() / 1000);
+  const from = Date.parse(start) / 1000 - 86400;
+  const res  = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}.NS`, {
     params:  { period1: from, period2: to, interval: '1d', events: 'history' },
     headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
     timeout: 15000,
@@ -244,10 +207,10 @@ async function fetchDailyBars(symbol) {
     if (c == null) continue;                       // Yahoo pads holidays with nulls
     bars.push({
       date: new Date(ts[i] * 1000).toISOString().slice(0, 10),
-      high: Number(q.high?.[i] ?? c), low: Number(q.low?.[i] ?? c), close: Number(c),
+      high: Number(q.high?.[i]), low: Number(q.low?.[i]), close: Number(c),
     });
   }
-  _barCache.set(symbol, { at: Date.now(), bars });
+
   return bars;
 }
 
@@ -256,6 +219,7 @@ async function fetchDailyBars(symbol) {
 let _migrated = false;
 async function ensureColumns() {
   if (_migrated) return;
+  await require('./swingScanService').ensureTable();
   const alters = [
     `ALTER TABLE swing_signals ADD COLUMN IF NOT EXISTS outcome VARCHAR(10)`,
     `ALTER TABLE swing_signals ADD COLUMN IF NOT EXISTS exit_price DECIMAL(14,2)`,
@@ -265,62 +229,165 @@ async function ensureColumns() {
     `ALTER TABLE swing_signals ADD COLUMN IF NOT EXISTS evaluated_at TIMESTAMP NULL`,
   ];
   for (const sql of alters) {
-    try { await db.query(sql); } catch (e) { logger.debug(`[SwingOutcomes] ${e.message}`); }
+    await db.query(sql);
   }
   _migrated = true;
 }
 
-/**
- * Score every signal that is unresolved or still open. Re-checking OPEN rows is
- * the point: yesterday's undecided trade becomes today's win or loss.
- */
-async function evaluatePending({ limit = 200, force = false } = {}) {
-  await ensureColumns();
-  // `force` re-scores everything, including already-decided rows. Needed when
-  // HORIZON_BARS changes: an outcome recorded under a 30-session window is not
-  // comparable with one recorded under a 5-session window, and leaving the two
-  // mixed in the same table would produce a win rate for a strategy nobody ran.
-  const where = force ? '' : `WHERE outcome IS NULL OR outcome = 'OPEN'`;
-  const [rows] = await db.query(
-    `SELECT id, signal_date, symbol, entry, sl, t1
-       FROM swing_signals
-      ${where}
-      ORDER BY signal_date DESC
-      LIMIT ?`, [Math.min(Number(limit) || 200, 500)]
-  );
-
-  let resolved = 0, checked = 0, failed = 0;
-  for (const r of rows) {
+// Use the same daily candles as the scanner when a broker session is available.
+async function history(symbol, day, broker) {
+  const key = broker.keys.get(symbol);
+  if (key && day >= new Date(Date.now() - 399 * 86400000).toISOString().slice(0, 10)) {
     try {
-      const bars  = await fetchDailyBars(r.symbol);
-      const after = bars.filter(b => b.date > _dayOf(r.signal_date));
-      const out   = resolveOutcome(r, after);
-      await db.query(
-        `UPDATE swing_signals
-            SET outcome = ?, exit_price = ?, exit_date = ?, r_multiple = ?, bars_held = ?, evaluated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`,
-        [out.outcome, out.exitPrice, out.exitDate, out.rMultiple, out.barsHeld, r.id]
-      );
-      checked++;
-      if (out.outcome !== 'OPEN') resolved++;
-      await new Promise(res => setTimeout(res, 250));   // stay polite with Yahoo
-    } catch (e) {
-      failed++;
-      logger.debug(`[SwingOutcomes] ${r.symbol}: ${e.message}`);
+      const candles = await require('./swingScanService').fetchDailyCandles(key, broker.token);
+      const bars = candles.map(c => ({ date: _dayOf(c.t), high: c.h, low: c.l, close: c.c }));
+      if (bars.some(b => b.date === day)) return bars;
+    } catch { logger.debug(`[SwingOutcomes] Falling back to Yahoo for ${symbol}`); }
+  }
+  return fetchDailyBars(symbol, day);
+}
+
+function scoreHistory(row, bars, now = new Date()) {
+  const day = _dayOf(row.signal_date);
+  const ist = new Date(now.getTime() + 330 * 60000).toISOString();
+  const today = ist.slice(0, 10);
+  if (!(Number(row.sl) > 0 && Number(row.entry) > Number(row.sl) &&
+        Number(row.t1) > Number(row.entry) && Number.isFinite(Number(row.t1)))) {
+    throw new Error('Invalid signal levels');
+  }
+  if (!bars.some(b => b.date === day)) throw new Error('Missing signal date');
+  const after = bars.filter(b => b.date > day &&
+    (b.date < today || (b.date === today && ist.slice(11, 16) >= '15:30')));
+  for (const [i, bar] of after.slice(0, HORIZON_BARS).entries()) {
+    if (![bar.high, bar.low, bar.close].every(Number.isFinite) ||
+        !(bar.low > 0 && bar.low <= bar.close && bar.close <= bar.high) ||
+        (i && bar.date <= after[i - 1].date)) throw new Error('Invalid daily history');
+  }
+  const result = resolveOutcome(row, after);
+  if (result.outcome === 'OPEN' && ((row.outcome && row.outcome !== 'OPEN' && row.r_multiple != null) ||
+      Date.parse(today) - Date.parse(after.at(-1)?.date || day) > 7 * 86400000)) {
+    throw new Error('Incomplete history');
+  }
+  return result;
+}
+
+let active = null;
+let progress = null;
+const retries = new Map();
+const RETRY_MS = 30 * 60000;
+
+async function readSignals() {
+  await ensureColumns();
+  const [rows] = await db.query(
+    `SELECT id, signal_date, symbol, entry, sl, t1, outcome, r_multiple, exit_date,
+            UNIX_TIMESTAMP(evaluated_at) * 1000 AS evaluated_ms
+       FROM swing_signals ORDER BY signal_date DESC, id DESC LIMIT 1000`
+  );
+  return rows;
+}
+
+// 15:30 IST is 10:00 UTC. Give the data provider five minutes to publish.
+function lastClose(now) {
+  const date = new Date(now);
+  date.setUTCHours(10, 5, 0, 0);
+  if (+date > now) date.setUTCDate(date.getUTCDate() - 1);
+  while ([0, 6].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() - 1);
+  return +date;
+}
+
+function due(row, now) {
+  if (['TARGET', 'STOPPED', 'EXPIRED'].includes(row.outcome) && row.r_multiple != null) return false;
+  if (retries.get(row.id) > now) return false;
+  return row.outcome !== 'OPEN' || !(Number(row.evaluated_ms) >= lastClose(now));
+}
+
+async function autoScore(rows) {
+  if (active) return active;
+  const signals = rows || await readSignals();
+  const now = Date.now();
+  for (const [id, until] of retries) if (until <= now) retries.delete(id);
+  const pending = signals.filter(row => due(row, now));
+  if (pending.length) return evaluatePending({ rows: pending });
+  return null;
+}
+
+async function runScoring({ limit = 1000, force = false, rows }, job) {
+  rows = rows || await readSignals();
+  const groups = new Map();
+  for (const row of rows) {
+    if (!force && ['TARGET', 'STOPPED', 'EXPIRED'].includes(row.outcome) && row.r_multiple != null) continue;
+    if (!groups.has(row.symbol)) groups.set(row.symbol, []);
+    groups.get(row.symbol).push(row);
+    if (++job.total >= limit) break;
+  }
+  if (!job.total) return job;
+  const broker = await require('./swingScanService').getHistorySource();
+  const queue = groups.entries();
+  let nextRequest = 0;
+  async function worker() {
+    for (const [symbol, signals] of queue) {
+      const start = Math.max(Date.now(), nextRequest);
+      nextRequest = start + 250;
+      await new Promise(resolve => setTimeout(resolve, start - Date.now()));
+      let bars;
+      try {
+        bars = await history(symbol, _dayOf(signals.at(-1).signal_date), broker);
+      } catch (err) {
+        job.failed += signals.length;
+        for (const row of signals) retries.set(row.id, Date.now() + RETRY_MS);
+        logger.warn(`[SwingOutcomes] ${symbol} history unavailable (${err.response?.status || err.code || 'unknown'})`);
+        continue;
+      }
+      for (const row of signals) {
+        try {
+          const out = scoreHistory(row, bars);
+          await db.query(
+            `UPDATE swing_signals SET outcome = ?, exit_price = ?, exit_date = ?,
+                r_multiple = ?, bars_held = ?, evaluated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [out.outcome, out.exitPrice, out.exitDate, out.rMultiple, out.barsHeld, row.id]
+          );
+          retries.delete(row.id);
+          job.checked++;
+          if (out.outcome !== 'OPEN') job.resolved++;
+        } catch (err) {
+          retries.set(row.id, Date.now() + RETRY_MS);
+          job.failed++;
+          logger.warn(`[SwingOutcomes] ${symbol} ${err.message}`);
+        }
+      }
     }
   }
-  logger.info(`[SwingOutcomes] checked=${checked} resolved=${resolved} failed=${failed}`);
-  return { checked, resolved, failed };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return job;
+}
+
+function evaluatePending(options = {}) {
+  if (active) return active;
+  progress = { running: true, total: 0, checked: 0, resolved: 0, failed: 0 };
+  active = runScoring(options, progress).catch(err => {
+    progress.error = 'Scoring stopped. Check the database connection and retry.';
+    throw err;
+  }).finally(() => {
+    progress.running = false;
+    active = null;
+  });
+  return active;
+}
+
+function startScoring() {
+  evaluatePending({ force: true }).catch(err => logger.error(`[SwingOutcomes] ${err.message}`));
+  return progress;
 }
 
 /** Monthly + overall performance over the recorded signals. */
 async function getPerformance() {
-  await ensureColumns();
-  const [rows] = await db.query(
-    `SELECT signal_date, symbol, entry, sl, t1, outcome, r_multiple, exit_date
-       FROM swing_signals ORDER BY signal_date DESC LIMIT 1000`
-  );
-  return summarise(rows);
+  const snapshot = progress && { ...progress };
+  const rows = await readSignals();
+  // Keep polling if a job finished while this snapshot was being read.
+  if (!snapshot?.running && !active) {
+    autoScore(rows).catch(err => logger.error(`[SwingOutcomes] ${err.message}`));
+  }
+  return { ...summarise(rows), scoring: snapshot?.running ? snapshot : progress && { ...progress }, autoScore: true };
 }
 
-module.exports = { resolveOutcome, summarise, evaluatePending, getPerformance, HORIZON_BARS };
+module.exports = { autoScore, startScoring, scoreHistory, resolveOutcome, summarise, evaluatePending, getPerformance, HORIZON_BARS };

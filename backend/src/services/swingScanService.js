@@ -385,6 +385,7 @@ async function runScan() {
     await scanUniverse(universe, token);
     state.hits.sort((a, b) => b.rr1 - a.rr1 || a.symbol.localeCompare(b.symbol));
     await persistHits(state.hits);
+    require('./swingOutcomes').autoScore().catch(err => logger.warn(`[SwingScan] Scoring failed — ${err.message}`));
     state.running = false;
     state.finishedAt = new Date().toISOString();
     logger.info(`[SwingScan] Done — ${state.hits.length} fresh breakouts, ${state.errors} fetch errors`);
@@ -402,4 +403,10 @@ function getState() {
   return { ...state };
 }
 
-module.exports = { runScan, getState, getHistory, evaluateSwing };
+async function getHistorySource() {
+  const token = _getUpstoxAuth()?.getAccessToken?.();
+  const keys = new Map(token ? (await getUniverse()).map(item => [item.symbol, item.key]) : []);
+  return { token, keys };
+}
+
+module.exports = { ensureTable, getHistorySource, fetchDailyCandles, runScan, getState, getHistory, evaluateSwing };
