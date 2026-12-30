@@ -132,8 +132,11 @@ export const swingAPI = {
   state:   () => api.get('/swing/scan'),
   run:     () => api.post('/swing/scan/run'),
   history: (limit) => api.get('/swing/history', { params: { limit } }),
+  replay: (resource, params) => api.get('/swing/replay/' + resource, { params, timeout: 90000 }),
   // refresh: false | true (pending only) | 'all' (re-score everything)
-  performance: (refresh) => api.get('/swing/performance', { params: refresh ? { refresh: refresh === 'all' ? 'all' : 1 } : {} }),
+  simulationBars: symbol => api.get('/swing/simulation-bars/' + encodeURIComponent(symbol)),
+  scorePerformance: () => api.post('/swing/performance/score'),
+  performance: (refresh) => api.get('/swing/performance', { timeout: refresh ? 180000 : 30000, params: refresh ? { refresh: refresh === 'all' ? 'all' : 1 } : {} }),
 };
 
 export const manualTradeAPI = {

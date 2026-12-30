@@ -18,13 +18,12 @@
 'use strict';
 
 const axios = require('axios');
-const zlib = require('zlib');
+const { evaluateSwing } = require('./swingRules');
+const { nseEquities } = require('./swingUniverse');
 const symbols = require('../config/symbols');
 const logger = require('../config/logger');
 const db = require('../config/database');
 
-const MASTER_URL = 'https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz';
-const MASTER_TTL_MS = 24 * 60 * 60 * 1000;
 const CANDLE_DAYS = 400;            // calendar days → ~270 trading candles
 const CONCURRENCY = 6;
 const STAGGER_MS = 40;              // pacing per worker between requests
@@ -36,29 +35,10 @@ function _getUpstoxAuth() {
 }
 
 // ── NSE instrument master (all listed equities) ───────────────────────────────
-let _master = { at: 0, list: [] };
-
 async function getUniverse() {
-  if (Date.now() - _master.at < MASTER_TTL_MS && _master.list.length) return _master.list;
   try {
-    const res = await axios.get(MASTER_URL, { responseType: 'arraybuffer', timeout: 30000 });
-    const json = JSON.parse(zlib.gunzipSync(Buffer.from(res.data)).toString('utf8'));
-    const list = [];
-    for (const e of json) {
-      const seg = e.segment || e.exchange_segment;
-      const type = e.instrument_type || e.instrumentType;
-      const sym = e.trading_symbol || e.tradingsymbol;
-      const key = e.instrument_key || e.instrumentKey;
-      if (seg === 'NSE_EQ' && type === 'EQ' && sym && key) {
-        list.push({ symbol: sym, key });
-      }
-    }
-    if (list.length > 100) {
-      _master = { at: Date.now(), list };
-      logger.info(`[SwingScan] NSE instrument master loaded — ${list.length} equities`);
-      return list;
-    }
-    throw new Error(`master parse yielded only ${list.length} equities`);
+    // Keep the broker scan on its existing regular-equity series.
+    return (await nseEquities()).filter(item => item.series === 'EQ');
   } catch (err) {
     logger.warn(`[SwingScan] Instrument master unavailable (${err.message}) — falling back to mapped symbols`);
     return symbols.allSymbols().map(s => ({ symbol: s, key: symbols.toUpstox(s) })).filter(e => e.key);
@@ -74,43 +54,34 @@ async function getUniverse() {
 // requests, so full candle history is fetched only for the survivors.
 // This is a strict SUBSET of the rules — it can never change the results.
 // On any chunk failure we fail OPEN (keep those symbols for the full check).
-async function prefilterUniverse(universe, token, sleep) {
+async function filterChunk(chunk, token) {
   const survivors = [];
   const headers = { Authorization: `Bearer ${token}`, 'Api-Version': '2.0', Accept: 'application/json' };
-  for (let i = 0; i < universe.length; i += QUOTE_CHUNK) {
-    const chunk = universe.slice(i, i + QUOTE_CHUNK);
-    try {
-      const url = 'https://api.upstox.com/v2/market-quote/quotes?instrument_key='
-        + encodeURIComponent(chunk.map(e => e.key).join(','));
-      const res = await axios.get(url, { headers, timeout: 20000 });
-      const data = res.data?.data || {};
-      // Response keys vary ('SEG:ISIN' or 'SEG:SYMBOL') — index both ways.
-      const byKey = {};
-      for (const [k, v] of Object.entries(data)) {
-        if (v?.instrument_token) byKey[v.instrument_token] = v;
-        byKey[k.replace(':', '|')] = v;
-        const part = k.split(':')[1];
-        if (part) byKey[part] = v;
-      }
-      for (const e of chunk) {
-        const q = byKey[e.key] || byKey[e.symbol];
-        const ltp = Number(q?.last_price);
-        const vol = Number(q?.volume);
-        const prevClose = q?.net_change == null ? Number(q?.ohlc?.close) : ltp - Number(q.net_change);
-        // An incomplete quote cannot disqualify a symbol. Check its daily bars.
-        if (q?.volume == null || ![ltp, vol, prevClose].every(Number.isFinite) ||
-            ltp <= 0 || prevClose <= 0 || vol < 0) {
-          survivors.push(e);
-          continue;
-        }
-        if (ltp > 50 && vol * ltp > 20000000 && prevClose > 0 && ltp > prevClose * 1.005) {
-          survivors.push(e);
-        }
-      }
-      await sleep(120);
-    } catch (err) {
-      logger.warn(`[SwingScan] prefilter chunk ${i / QUOTE_CHUNK + 1} failed (${err.message}) — keeping ${chunk.length} symbols for full check`);
-      survivors.push(...chunk);
+  const url = 'https://api.upstox.com/v2/market-quote/quotes?instrument_key='
+    + encodeURIComponent(chunk.map(e => e.key).join(','));
+  const res = await axios.get(url, { headers, timeout: 20000 });
+  const data = res.data?.data || {};
+  // Response keys vary ('SEG:ISIN' or 'SEG:SYMBOL') — index both ways.
+  const byKey = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v?.instrument_token) byKey[v.instrument_token] = v;
+    byKey[k.replace(':', '|')] = v;
+    const part = k.split(':')[1];
+    if (part) byKey[part] = v;
+  }
+  for (const e of chunk) {
+    const q = byKey[e.key] || byKey[e.symbol];
+    const ltp = Number(q?.last_price);
+    const vol = Number(q?.volume);
+    const prevClose = q?.net_change == null ? Number(q?.ohlc?.close) : ltp - Number(q.net_change);
+    // An incomplete quote cannot disqualify a symbol. Check its daily bars.
+    if (q?.volume == null || ![ltp, vol, prevClose].every(Number.isFinite) ||
+        ltp <= 0 || prevClose <= 0 || vol < 0) {
+      survivors.push(e);
+      continue;
+    }
+    if (ltp > 50 && vol * ltp > 20000000 && prevClose > 0 && ltp > prevClose * 1.005) {
+      survivors.push(e);
     }
   }
   return survivors;
@@ -130,102 +101,6 @@ async function fetchDailyCandles(instrumentKey, token) {
     .map(c => ({ t: c[0], o: +c[1], h: +c[2], l: +c[3], c: +c[4], v: +c[5] }))
     .filter(c => isFinite(c.c))
     .sort((a, b) => new Date(a.t) - new Date(b.t));
-}
-
-// ── Math (oldest→newest arrays) ───────────────────────────────────────────────
-const last = (a) => a[a.length - 1];
-
-function sma(values, len, offset = 0) {
-  const end = values.length - offset;
-  if (end < len) return null;
-  let s = 0;
-  for (let i = end - len; i < end; i++) s += values[i];
-  return s / len;
-}
-
-function atr14(candles, len = 14) {
-  if (candles.length < len + 1) return null;
-  const trs = [];
-  for (let i = 1; i < candles.length; i++) {
-    const c = candles[i], p = candles[i - 1];
-    trs.push(Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)));
-  }
-  let a = sma(trs.slice(0, len), len);
-  for (let i = len; i < trs.length; i++) a = (a * (len - 1) + trs[i]) / len;
-  return a;
-}
-
-function highest(values, len, offset = 0) {
-  const end = values.length - offset;
-  const start = Math.max(0, end - len);
-  if (end <= start) return null;
-  let m = -Infinity;
-  for (let i = start; i < end; i++) if (values[i] > m) m = values[i];
-  return m;
-}
-
-function lowest(values, len, offset = 0) {
-  const end = values.length - offset;
-  const start = Math.max(0, end - len);
-  if (end <= start) return null;
-  let m = Infinity;
-  for (let i = start; i < end; i++) if (values[i] < m) m = values[i];
-  return m;
-}
-
-// ── Strategy — every rule must pass (strict) ──────────────────────────────────
-function evaluateSwing(candles) {
-  if (!Array.isArray(candles) || candles.length < 210) return { ok: false };
-
-  const closes = candles.map(c => c.c);
-  const highs = candles.map(c => c.h);
-  const lows = candles.map(c => c.l);
-  const vols = candles.map(c => c.v ?? 0);
-
-  const close = last(closes);
-  const prevClose = closes[closes.length - 2];
-  const low = last(lows);
-  const volume = last(vols);
-
-  const sma50 = sma(closes, 50);
-  const sma200 = sma(closes, 200);
-  const sma50p5 = sma(closes, 50, 5);
-  const sma200p5 = sma(closes, 200, 5);
-  const volSma50 = sma(vols, 50);
-  const atr = atr14(candles);
-  const lookback = Math.min(252, candles.length - 1);
-  const high52Prev = highest(highs, lookback, 1);
-  const atrPct = atr != null ? atr / close : null;
-
-  const breakout =
-    close > 50 &&
-    close > sma200 && close > sma50 && sma50 > sma200 &&
-    sma50 > sma50p5 && sma200 > sma200p5 &&
-    close >= high52Prev && prevClose < high52Prev &&
-    volSma50 != null && volume > volSma50 * 2 &&
-    close > prevClose * 1.005 &&
-    volume * close > 20000000 &&
-    atrPct != null && atrPct >= 0.015 && atrPct <= 0.05;
-
-  if (!breakout) return { ok: true, breakout: false };
-
-  const entry = close * 1.001;
-  const sl = Math.max(low, lowest(lows, 5)) * 0.995;
-  const slDist = entry - sl;
-
-  return {
-    ok: true,
-    breakout: true,
-    signalDate: String(last(candles).t).slice(0, 10),
-    close,
-    entry: Number(entry.toFixed(2)),
-    sl: Number(sl.toFixed(2)),
-    slPct: Number(((slDist / entry) * 100).toFixed(2)),
-    t1: Number((entry + 1.5 * atr).toFixed(2)),
-    t2: Number((entry + 3.0 * atr).toFixed(2)),
-    rr1: Number((slDist > 0 ? (entry + 1.5 * atr - entry) / slDist : 0).toFixed(2)),
-    rr2: Number((slDist > 0 ? (entry + 3.0 * atr - entry) / slDist : 0).toFixed(2)),
-  };
 }
 
 // ── Signal history persistence (TiDB) ─────────────────────────────────────────
@@ -256,13 +131,15 @@ async function persistHits(hits) {
   if (!hits.length) return;
   try {
     await ensureTable();
-    for (const h of hits) {
-      // INSERT IGNORE: re-scanning the same day never duplicates a signal
+    // Keep the existing per-date uniqueness rule with fewer DB round trips.
+    for (let i = 0; i < hits.length; i += 100) {
+      const batch = hits.slice(i, i + 100);
+      const placeholders = batch.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
       await db.query(
         `INSERT IGNORE INTO swing_signals
            (signal_date, symbol, close_price, entry, sl, sl_pct, t1, t2, rr1, rr2)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [h.signalDate, h.symbol, h.close, h.entry, h.sl, h.slPct, h.t1, h.t2, h.rr1, h.rr2]
+         VALUES ${placeholders}`,
+        batch.flatMap(h => [h.signalDate, h.symbol, h.close, h.entry, h.sl, h.slPct, h.t1, h.t2, h.rr1, h.rr2])
       );
     }
     logger.info(`[SwingScan] Persisted ${hits.length} signal(s) to history`);
@@ -292,6 +169,77 @@ const state = {
 
 const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
+// Two workers supply candidates while the others fetch histories. Once quotes
+// finish, all six workers drain the same queue. A failed batch stays eligible.
+async function scanUniverse(universe, token) {
+  const candidates = [];
+  let nextChunk = 0, nextHistory = 0, producers = 2;
+  let wake;
+  const notification = () => new Promise(resolve => { wake = resolve; });
+  let ready = notification();
+  let pausedUntil = 0;
+
+  async function request(fetch) {
+    for (let attempt = 0; ; attempt++) {
+      while (pausedUntil > Date.now()) await sleep(pausedUntil - Date.now());
+      try {
+        return await fetch();
+      } catch (err) {
+        if (err.response?.status !== 429) throw err;
+        const seconds = Number(err.response.headers?.['retry-after']);
+        pausedUntil = Math.max(pausedUntil, Date.now() + (seconds > 0 ? seconds * 1000 : 2000));
+        if (attempt) throw err;
+      }
+    }
+  }
+
+  async function worker(index) {
+    if (index < 2) {
+      while (nextChunk < universe.length) {
+        const chunk = universe.slice(nextChunk, nextChunk + QUOTE_CHUNK);
+        nextChunk += QUOTE_CHUNK;
+        let keep;
+        try {
+          keep = await request(() => filterChunk(chunk, token));
+        } catch (err) {
+          logger.warn(`[SwingScan] Quote batch failed (${err.message}); checking all ${chunk.length} histories`);
+          keep = chunk;
+        }
+        candidates.push(...keep);
+        state.done += chunk.length - keep.length;
+        wake();
+        ready = notification();
+        if (nextChunk < universe.length) await sleep(120);
+      }
+      producers--;
+      wake();
+      ready = notification();
+    }
+
+    for (;;) {
+      if (nextHistory >= candidates.length) {
+        if (!producers) return;
+        await ready;
+        continue;
+      }
+      const { symbol, key } = candidates[nextHistory++];
+      try {
+        const candles = await request(() => fetchDailyCandles(key, token));
+        if (!candles.length) state.errors++;
+        const rep = evaluateSwing(candles);
+        if (rep.ok && rep.breakout) {
+          state.hits.push({ symbol, verdict: 'BREAKOUT', ...rep, ok: undefined, breakout: undefined });
+        }
+      } catch {
+        state.errors++;
+      }
+      state.done++;
+      if (producers || nextHistory < candidates.length) await sleep(STAGGER_MS);
+    }
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i)));
+}
+
 async function runScan() {
   if (state.running) return { started: false, running: true };
 
@@ -318,40 +266,13 @@ async function runScan() {
     state.total = state.universe = universe.length;
     logger.info(`[SwingScan] Scanning ${universe.length} NSE equities (strict — all rules must pass)`);
 
-    // Phase 1: batch-quote pre-filter (price / liquidity / up-move) — cheap.
-    const survivors = await prefilterUniverse(universe, token, sleep);
-    state.done = universe.length - survivors.length; // skipped = already ruled out
-    logger.info(`[SwingScan] Pre-filter: ${survivors.length}/${universe.length} need full history`);
-
-    // Phase 2: full candle history + remaining rules for the survivors.
-    let idx = 0;
-    async function worker() {
-      for (;;) {
-        const i = idx++;
-        if (i >= survivors.length) return;
-        const { symbol, key } = survivors[i];
-        try {
-          const candles = await fetchDailyCandles(key, token);
-          if (!candles.length) state.errors += 1;
-          const rep = evaluateSwing(candles);
-          if (rep.ok && rep.breakout) {
-            state.hits.push({ symbol, verdict: 'BREAKOUT', ...rep, ok: undefined, breakout: undefined });
-            logger.info(`[SwingScan] BREAKOUT: ${symbol} @ ${rep.close}`);
-          }
-        } catch (err) {
-          state.errors += 1;
-          if (err.response?.status === 429) await sleep(2000); // back off on rate limit
-        }
-        state.done += 1;
-        await sleep(STAGGER_MS);
-      }
-    }
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    state.hits.sort((a, b) => b.rr1 - a.rr1);
+    await scanUniverse(universe, token);
+    state.hits.sort((a, b) => b.rr1 - a.rr1 || a.symbol.localeCompare(b.symbol));
+    await persistHits(state.hits);
+    require('./swingOutcomes').autoScore().catch(err => logger.warn(`[SwingScan] Scoring failed — ${err.message}`));
     state.running = false;
     state.finishedAt = new Date().toISOString();
     logger.info(`[SwingScan] Done — ${state.hits.length} fresh breakouts, ${state.errors} fetch errors`);
-    await persistHits(state.hits);
   })().catch(err => {
     state.running = false;
     state.finishedAt = new Date().toISOString();
@@ -366,4 +287,10 @@ function getState() {
   return { ...state };
 }
 
-module.exports = { runScan, getState, getHistory, evaluateSwing };
+async function getHistorySource() {
+  const token = _getUpstoxAuth()?.getAccessToken?.();
+  const keys = new Map(token ? (await getUniverse()).map(item => [item.symbol, item.key]) : []);
+  return { token, keys };
+}
+
+module.exports = { ensureTable, getHistorySource, fetchDailyCandles, runScan, getState, getHistory, evaluateSwing };

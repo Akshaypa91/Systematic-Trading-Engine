@@ -1,235 +1,129 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { Activity, Radio, Gauge, Info, AlertTriangle, ArrowRight, Layers, Cable } from 'lucide-react';
+import AppShell from '../components/AppShell';
 import DeskHeader from '../components/DeskHeader';
 import { ReviewState, Metric } from '../components/ReviewPanel';
-// src/pages/Diagnostics.jsx — Developer market-data diagnostics
-// WebSocket status, tick rate, latency, subscribed symbols, last tick,
-// reconnect count, and the currently-active data provider. Polls the backend
-// diagnostics endpoint (this page is the one place a short poll is appropriate).
-import { useState, useEffect, useRef, useCallback } from 'react';
-import AppShell from '../components/AppShell';
 import { liveAPI } from '../services/api';
 import { useWS } from '../context/WSContext';
-import { Activity, Radio, Gauge, Info, AlertTriangle } from 'lucide-react';
+import { feedSummary, timingSummary } from '../utils/diagnostics.mjs';
+import './Diagnostics.css';
 
-const PROVIDER_LABEL = {
-  UPSTOX_WS: 'Upstox WebSocket (streaming)',
-  UPSTOX_REST: 'Upstox REST polling',
-  'UPSTOX/FALLBACK': 'Upstox (on-demand REST)',
-  NONE: 'No live feed — delayed closes only',
-  SIM: 'Simulated (ALLOW_SIM_PRICES is on)',
-};
-
-function fmtUptime(s) {
+const clock = value => value ? new Date(value).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' }) + ' IST' : '—';
+const ms = value => Number.isFinite(value) ? value.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' ms' : '—';
+function uptime(s) {
   if (s == null) return '—';
-  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  if (d) return `${d}d ${h}h`;
-  if (h) return `${h}h ${m}m`;
-  return `${m}m ${s % 60}s`;
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+
+function Timing({ latency }) {
+  const { rows, count, total } = timingSummary(latency);
+  return <section className="card diag-panel">
+    <h2><Gauge size={17}/>Reaction latency <small>{count} of 3 stages measured</small></h2>
+    <table>
+      <thead><tr><th>Stage</th><th>Median</th><th title="95th percentile">P95</th><th>Samples</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.label}>
+        <th scope="row">{row.label}</th><td>{ms(row.median)}</td><td>{ms(row.p95)}</td><td>{row.samples ?? '—'}</td>
+      </tr>)}</tbody>
+    </table>
+    <div className="diag-estimate"><span>Estimated reaction</span><strong>{total == null ? 'Incomplete' : ms(total)}</strong></div>
+    <p>{total == null ? 'Waiting for ' + rows.filter(r => !Number.isFinite(r.median)).map(r => r.label.toLowerCase()).join(' and ') + ' samples.'
+      : 'The estimate adds the three stage medians. Individual requests may differ.'}
+      {latency?.sampleWindow && ` Each stage uses up to ${latency.sampleWindow} recent samples.`}</p>
+  </section>;
+}
+
+export function Report({ diag, socket, latency, failed }) {
+  const { title, detail, feed, polling, symbols, active, missing } = feedSummary(diag);
+  const { websocket: ws = {}, brokerAuthenticated: auth, dataGaps = [] } = diag;
+  const stream = ws.enabled === false ? 'Disabled' : ws.connected ? 'Connected' : 'Offline';
+  const count = polling ? symbols.length : ws.subscribedCount ?? symbols.length;
+  const rows = [
+    ['Browser socket', socket, socket === 'connected'],
+    ['Upstox session', auth == null ? 'Unknown' : auth ? 'Connected' : 'Disconnected', auth],
+    ['Provider socket', stream, ws.enabled === false ? undefined : ws.connected],
+    ['Socket reconnects', ws.reconnectCount ?? '—'],
+    ['Server uptime', uptime(diag.process?.uptimeSec)],
+    ['Feed clients', diag.feed?.connectedClients ?? '—'],
+    ['Active subscriptions', diag.feed?.activeSubscriptions ?? '—'],
+    ...(ws.connectedAt ? [['Socket opened', clock(ws.connectedAt)]] : []),
+  ];
+  return <>
+    <section className={'card diag-source' + (active && !failed ? ' receiving' : '')}>
+      <Radio size={22}/>
+      <div><h2>{failed ? 'Last known status · ' : ''}{title}</h2><p>{detail}</p></div>
+      {auth === false && !failed && <Link className="btn btn-ghost" to="/trade">Open broker panel <ArrowRight size={15}/></Link>}
+    </section>
+    {diag.process?.recentlyRestarted && <p className="diag-restart"><Info size={15}/>
+      Server restarted {uptime(diag.process.uptimeSec)} ago. Tick counters reset and live execution may have stopped. Check its status before continuing.
+    </p>}
+    <dl className="card review-metrics">
+      <Metric label="Tick rate" value={feed.tickRate == null ? '—' : feed.tickRate + '/s'} hint="Last 5 seconds"/>
+      <Metric label="Total ticks" value={feed.tickCount?.toLocaleString('en-IN') ?? '—'} hint={polling ? 'REST poller' : 'Provider socket'}/>
+      <Metric label="API response" value={ms(latency)} hint="Diagnostics request"/>
+      <Metric label="Cached prices" value={feed.cachedPrices ?? '—'} hint={count + ' subscribed'}/>
+    </dl>
+    <div className="diag-panels">
+      <section className="card diag-panel">
+        <h2><Cable size={17}/>Connections</h2>
+        <dl>{rows.map(([label, value, ok]) => <div key={label}>
+          <dt>{label}</dt><dd data-ok={ok}>{value}</dd>
+        </div>)}</dl>
+      </section>
+      <Timing latency={diag.latency}/>
+    </div>
+    <section className="card diag-panel">
+      <h2><Layers size={17}/>Subscribed instruments <small>{feed.lastTickTs ? 'Last tick ' + clock(feed.lastTickTs) : 'No ticks recorded'}</small></h2>
+      {symbols.length ? <ul>{symbols.map(s => <li key={s}>{String(s).replace('NSE_EQ|', '')}
+        {missing.includes(s) && <strong> · No price</strong>}</li>)}</ul>
+        : <p>{count ? 'Instrument names unavailable.' : 'No active subscriptions.'}</p>}
+      {feed.lastError && <p role="alert">Last feed error · {String(feed.lastError)}</p>}
+    </section>
+    {dataGaps.length > 0 && <section className="card diag-panel">
+      <h2><AlertTriangle size={17}/>Missing history <small>{dataGaps.length} excluded from signals</small></h2>
+      <ul>{dataGaps.map(g => <li key={g.symbol}>{g.symbol} · {g.reason === 'INSUFFICIENT_HISTORY'
+        ? (g.bars ?? 0) + ' bars' : (g.reason || 'Unknown').toLowerCase().replaceAll('_', ' ')}</li>)}</ul>
+    </section>}
+  </>;
 }
 
 export default function Diagnostics() {
-  const { status: wsClientStatus } = useWS();
-  const [diag, setDiag] = useState(null);
-  const [latency, setLatency] = useState(null);
-
+  const { status } = useWS();
+  const [snapshot, setSnapshot] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [updated, setUpdated] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const load = useCallback(async () => {
-    const t0 = performance.now();
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    const start = performance.now();
     try {
-      const res = await liveAPI.diagnostics();
-      setLatency(Math.round(performance.now() - t0));
-      setDiag(res.data);
+      const { data } = await liveAPI.diagnostics();
+      if (!data?.provider) throw new Error('Missing diagnostics');
+      setSnapshot({ diag: data, latency: Math.round(performance.now() - start), updated: new Date() });
       setFailed(false);
-      setUpdated(new Date());
     } catch { setFailed(true); }
+    finally { pending.current = false; setBusy(false); }
   }, []);
+  useEffect(() => {
+    const check = () => { if (!document.hidden) load(); };
+    check();
+    const timer = setInterval(check, 5000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [load]);
 
-  const ref = useRef();
-  useEffect(() => { load(); ref.current = setInterval(load, 5000); return () => clearInterval(ref.current); }, [load]);
-
-  const ws   = diag?.websocket || {};
-  const rest = diag?.restFeed  || {};
-  const connected = !!ws.connected;
-  const provider = diag?.provider || (diag?.brokerAuthenticated ? 'UPSTOX/FALLBACK' : 'NONE');
-  const isFallback = provider === 'UPSTOX/FALLBACK';
-  // The WS ships disabled by default (UPSTOX_WS_ENABLED) — "DOWN" would imply a
-  // fault, so distinguish an intentional off state from an actual failure.
-  const wsDisabled = ws.enabled === false;
-  const wsLabel = wsDisabled ? 'DISABLED' : connected ? 'CONNECTED' : 'DOWN';
-  const wsColor = wsDisabled ? 'var(--text-muted)' : connected ? 'var(--green)' : 'var(--red)';
-  // Report metrics for whichever feed is ACTUALLY serving prices, so the page
-  // doesn't show all-zero WS counters while the REST poller is doing the work.
-  const restActive = !connected && (rest.running || provider === 'UPSTOX_REST');
-  const feed = restActive ? rest : ws;
-  const feedName = restActive ? 'REST poller' : 'WebSocket';
-  const subscribedList = restActive
-    ? (rest.subscribed || [])
-    : (diag?.feed?.watchedSymbols?.length ? diag.feed.watchedSymbols : (ws.subscribedKeys || []));
-  const missingSymbols = restActive ? (rest.missingSymbols || []) : [];
-  const dataGaps = diag?.dataGaps || [];
-
-  return (
-    <AppShell>
-      <main className="page-content">
-        <div className="diagnostic-report">
-          <DeskHeader icon={Activity} title="Market Data Diagnostics" subtitle="Connection status · checks every 5 seconds" refresh={load}>
-            {updated && <span className="review-time">Last response {updated.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })} IST</span>}
-          </DeskHeader>
-          {failed && <div className="journal-error" role="alert">Diagnostics unavailable. {diag && 'Showing the last response.'}</div>}
-          {!diag && !failed && <ReviewState loading title="Checking connections…" />}
-          {diag && <>
-          <div className="card review-provider">
-            <Radio size={18} aria-hidden="true" />
-            <div><strong>{PROVIDER_LABEL[provider] || provider}</strong>
-              {wsDisabled && <p>Provider WebSocket disabled in settings.</p>}
-            </div>
-            {isFallback && <span>Fallback</span>}
-          </div>
-
-          {/* Host restarts silently reset in-memory state and stop the OMS loop —
-              surface it, since on a sleeping instance it's easy to miss. */}
-          {diag?.process?.recentlyRestarted && (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 9, marginBottom: 16,
-              background: 'color-mix(in srgb, var(--amber) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--amber) 30%, transparent)' }}>
-              <Info size={13} style={{ color: 'var(--amber)', flexShrink: 0, marginTop: 2 }} />
-              <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Backend restarted <b>{fmtUptime(diag.process.uptimeSec)}</b> ago. Frequent restarts (free-tier
-                sleep) reset tick counters and <b>halt the live execution loop</b> — not safe for autonomous trading.
-              </span>
-            </div>
-          )}
-
-          <dl className="card review-metrics">
-            <Metric label="Provider socket" value={wsLabel} color={wsColor} />
-            <Metric label="Browser socket" value={wsClientStatus === 'connected' ? 'CONNECTED' : wsClientStatus.toUpperCase()} color={wsClientStatus === 'connected' ? 'var(--green)' : 'var(--amber)'} />
-            <Metric label={`Tick Rate (${feedName})`} value={`${feed.tickRate ?? 0}/s`} color="var(--cyan)" />
-            <Metric label="Total Ticks" value={(feed.tickCount ?? 0).toLocaleString('en-IN')} />
-            <Metric label="Latency (API)" value={latency != null ? `${latency} ms` : '—'} />
-            <Metric label="Reconnects" value={ws.reconnectCount ?? 0} color={ws.reconnectCount ? 'var(--amber)' : 'var(--text-primary)'} />
-            <Metric label="Subscribed" value={restActive ? (rest.subscribed?.length ?? 0) : (ws.subscribedCount ?? 0)} />
-            <Metric label="Cached Prices" value={feed.cachedPrices ?? 0} />
-          </dl>
-
-          {/* Measured reaction budget — the honest answer to "how fast are we?" */}
-          {diag?.latency?.reaction && (
-            <div className="card" style={{ padding: 14, marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                <Gauge size={13} style={{ color: 'var(--cyan)' }} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Reaction Latency</span>
-                <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                  median, {diag.latency.sampleWindow}-sample window
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-                {[
-                  ['Feed staleness', diag.latency.reaction.breakdown.feed_age],
-                  ['Signal compute', diag.latency.reaction.breakdown.signal_calc],
-                  ['Order round-trip', diag.latency.reaction.breakdown.order_place],
-                  ['TOTAL REACTION', diag.latency.reaction.totalMs],
-                ].map(([label, ms], i) => (
-                  <div key={label} style={{ flex: 1, minWidth: 130 }}>
-                    <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>{label}</div>
-                    <div style={{ fontSize: i === 3 ? 19 : 15, fontWeight: 700, fontFamily: 'var(--font-mono)',
-                      color: i === 3 ? 'var(--amber)' : 'var(--text-primary)' }}>
-                      {ms == null ? '—' : `${ms} ms`}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ padding: '9px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  {diag.latency.reaction.note}
-                </div>
-                <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 5, fontFamily: 'var(--font-mono)' }}>
-                  {diag.latency.reaction.classification} · HFT reference: {diag.latency.reaction.hftReferenceMicroseconds} µs
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Detail */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12 }}>
-            <div className="card" style={{ padding: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                <Radio size={13} style={{ color: 'var(--cyan)' }} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Session</span>
-              </div>
-              {[
-                ['Broker authenticated', diag?.brokerAuthenticated ? 'Yes' : 'No'],
-                ['Server uptime', diag?.process ? fmtUptime(diag.process.uptimeSec) : '—'],
-                ['Active feed', restActive
-                  ? `REST poller (${rest.pollMs ?? '—'}ms${rest.marketOpen === false ? ', idle' : ''})`
-                  : (wsDisabled ? 'WebSocket disabled' : 'WebSocket')],
-                ['Connected at', ws.connectedAt ? new Date(ws.connectedAt).toLocaleTimeString('en-IN', { hour12: false }) : '—'],
-                ['Last tick', feed.lastTickTs ? new Date(feed.lastTickTs).toLocaleTimeString('en-IN', { hour12: false }) : '—'],
-                ['Feed clients', diag?.feed?.connectedClients ?? '—'],
-                ['Active subscriptions', diag?.feed?.activeSubscriptions ?? '—'],
-                ['Last feed error', rest.lastError ? String(rest.lastError).slice(0, 40) : '—'],
-              ].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: '1px solid color-mix(in srgb, var(--border) 60%, transparent)', fontSize: 11.5, fontFamily: 'var(--font-mono)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>{k}</span>
-                  <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{v}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="card" style={{ padding: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                <Gauge size={13} style={{ color: 'var(--cyan)' }} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Subscribed Instruments</span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {subscribedList.slice(0, 60).map((s, i) => {
-                  // Amber = subscribed but no price cached (upstream omission or bad key).
-                  const noPrice = missingSymbols.includes(s);
-                  return (
-                    <span key={i} title={noPrice ? 'No price received for this instrument' : undefined}
-                      style={{ fontSize: 10, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 6,
-                        background: noPrice ? 'color-mix(in srgb, var(--amber) 10%, transparent)' : 'var(--bg-elevated)',
-                        border: `1px solid ${noPrice ? 'color-mix(in srgb, var(--amber) 32%, transparent)' : 'var(--border)'}`,
-                        color: noPrice ? 'var(--amber)' : 'var(--text-secondary)' }}>
-                      {String(s).replace('NSE_EQ|', '')}{noPrice ? ' ⚠' : ''}
-                    </span>
-                  );
-                })}
-                {subscribedList.length === 0 && (
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    No active subscriptions{!diag?.brokerAuthenticated ? ' — connect Upstox' : ' — the poller subscribes on demand'}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Symbols with no usable stored history. These used to be silently
-                filled in with a generated price series, so a data gap looked
-                identical to working market data. */}
-            {dataGaps.length > 0 && (
-              <div className="card" style={{ padding: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                  <AlertTriangle size={13} style={{ color: 'var(--amber)' }} />
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Data Gaps</span>
-                </div>
-                <p style={{ fontSize: 10.5, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.5 }}>
-                  Excluded from signals — no placeholder prices are generated for these.
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {dataGaps.map(g => (
-                    <div key={g.symbol} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 11, fontFamily: 'var(--font-mono)' }}>
-                      <span style={{ color: 'var(--amber)', fontWeight: 600 }}>{g.symbol}</span>
-                      <span style={{ color: 'var(--text-muted)', textAlign: 'right' }}>
-                        {g.reason === 'INSUFFICIENT_HISTORY' ? `${g.bars ?? 0} bars` : (g.reason || '—').toLowerCase().replace(/_/g, ' ')}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-          </>}
-        </div>
-      </main>
-    </AppShell>
-  );
+  return <AppShell><main className="page-content"><div className="diagnostic-report">
+    <DeskHeader icon={Activity} title="Market Data Diagnostics" subtitle="Automatic checks every 5 seconds" refresh={load} busy={busy}>
+      {snapshot && <span className="review-time">Last response {clock(snapshot.updated)}</span>}
+    </DeskHeader>
+    {failed && <div className="journal-error" role="alert">Diagnostics unavailable. {snapshot && 'Showing the last successful response.'}</div>}
+    {!snapshot && !failed && <ReviewState loading title="Checking connections…" />}
+    {snapshot && <Report {...snapshot} socket={status} failed={failed}/>}
+  </div></main></AppShell>;
 }

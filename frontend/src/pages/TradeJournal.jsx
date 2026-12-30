@@ -1,297 +1,250 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, Save, Trash2, PenLine, X, Search, Plus, Link2 } from 'lucide-react';
 import DeskHeader from '../components/DeskHeader';
 import { ReviewState } from '../components/ReviewPanel';
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppShell from '../components/AppShell';
 import { tradeJournalAPI, simAPI } from '../services/api';
-import { BookOpen, Save, Trash2, PenLine, X } from 'lucide-react';
+import { blank, fromEntry, matches, pendingTrades, sideOf } from '../utils/journal.mjs';
+import './TradeJournal.css';
 
-const emptyForm = {
-  symbol: '',
-  side: 'BUY',
-  tradeId: null,
-  entryReason: '',
-  exitReason: '',
-  notes: '',
-  confidenceScore: '',
-  screenshotUrl: '',
-  tags: '',
-  lessonsLearned: '',
-};
+const date = value => value ? new Date(value).toLocaleString('en-IN', {
+  timeZone:'Asia/Kolkata', day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:false,
+}) : '—';
+const money = (value, signed = false) => value == null ? '—' : Number(value).toLocaleString('en-IN', {
+  style:'currency', currency:'INR', signDisplay:signed ? 'exceptZero' : 'auto',
+});
+const writing = [
+  ['entryReason','Entry reason','What prompted the trade?'],
+  ['exitReason','Exit reason','What changed?'],
+  ['notes','Notes','Add context or observations'],
+  ['lessonsLearned','Lessons learned','What would you repeat or change?'],
+];
 
-const fmt = (n) => Number(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-
-function Stat({ label, value, sub }) {
-  return (
-    <div className="card journal-stat">
-      <span className="section-label">{label}</span>
-      <strong>{value}</strong>
-      {sub && <small>{sub}</small>}
-    </div>
-  );
+function Identity({ item }) {
+  const side = sideOf(item);
+  return <span className="jt-top"><strong>{item.symbol}</strong>
+    {side && <span className={'badge badge-' + side.toLowerCase()}>{side}</span>}
+  </span>;
 }
 
 export default function TradeJournal() {
   const [entries, setEntries] = useState([]);
   const [analytics, setAnalytics] = useState(null);
-  const [trades, setTrades] = useState([]);
-  const [form, setForm] = useState(emptyForm);
+  const [trades, setTrades] = useState(null);
+  const [form, setForm] = useState(blank);
+  const [baseline, setBaseline] = useState(blank);
+  const [original, setOriginal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [tab, setTab] = useState(null);
+  const [query, setQuery] = useState('');
+  const [side, setSide] = useState('');
+  const [more, setMore] = useState(false);
+  const [limit, setLimit] = useState(8);
+  const request = useRef(false);
+  const editor = useRef(null);
+  const history = useRef(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (before = null) => {
+    if (request.current) return;
+    request.current = true;
     setLoading(true);
     setError('');
     try {
-      // The user's real executed trades come along for the ride: a journal you
-      // have to retype your trades into never gets filled in. Portfolio failing
-      // (not initialised yet) must not break the journal itself.
-      const [listRes, analyticsRes, portRes] = await Promise.all([
-        tradeJournalAPI.list({ limit: 100 }),
-        tradeJournalAPI.analytics(),
-        simAPI.getPortfolio().catch(() => null),
+      const [list, stats, portfolio] = await Promise.all([
+        tradeJournalAPI.list({ limit:100, before:before ?? undefined }),
+        before ? null : tradeJournalAPI.analytics().catch(() => null),
+        before ? null : simAPI.getPortfolio().catch(() => null),
       ]);
-      setEntries(listRes.data?.data || []);
-      setAnalytics(analyticsRes.data?.data || null);
-      setTrades(portRes?.data?.data?.trades || []);
-    } catch (err) {
-      setError(err.response?.data?.error || err.message);
+      const rows = list.data.data;
+      setEntries(prev => before ? [...prev, ...rows] : rows);
+      setMore(!!list.data.hasMore);
+      if (!before) {
+        setAnalytics(stats?.data?.data ?? null);
+        setTrades(portfolio?.data?.data?.trades ?? null);
+      }
+    } catch {
+      setError('Could not refresh the journal. Try again.');
     } finally {
+      request.current = false;
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  const topTags = useMemo(() => analytics?.topTags || [], [analytics]);
+  const pending = pendingTrades(trades || [], entries, analytics?.linkedTradeIds);
+  const available = trades != null && (!more || analytics?.linkedTradeIds != null);
+  const saved = tab === 'saved' || (!tab && (!available || !pending.length));
+  const results = (saved ? entries : pending).filter(item => matches(item, query, side));
+  const dirty = Object.keys(blank).some(key => String(form[key]) !== String(baseline[key]));
+  const busy = loading || saving;
+  const linked = form.tradeId != null;
 
-  // Trades that have no journal entry yet — the actual to-do list of this page.
-  const unjournaled = useMemo(() => {
-    const done = new Set(entries.map(e => String(e.tradeId)).filter(id => id !== 'null'));
-    return trades.filter(t => t.id != null && !done.has(String(t.id))).slice(0, 8);
-  }, [trades, entries]);
-
-  function updateField(field, value) {
-    setForm(prev => ({ ...prev, [field]: value }));
+  function update(field, value) {
+    setMessage('');
+    setForm(prev => ({...prev, [field]:value}));
+  }
+  function openEditor(next, entry = null) {
+    if (dirty && !window.confirm('Discard unsaved changes and switch entries?')) return;
+    setOriginal(entry);
+    setBaseline(next);
+    setForm(next);
+    setMessage('');
+    editor.current.scrollIntoView({block:'nearest'});
+    editor.current.querySelector(next.tradeId != null || entry ? 'textarea' : 'input').focus({preventScroll:true});
+  }
+  function switchTab(next) {
+    setTab(next);
+    setQuery('');
+    setSide('');
+    setLimit(8);
   }
 
-  // sim_trades stores the direction in `action`, not `side`. Reading t.side gave
-  // undefined, so the badge rendered as an empty pill and every prefill said BUY
-  // — including on sells. Kept tolerant of both spellings.
-  const sideOf = (t) => String(t.action ?? t.side ?? '').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
-
-  // Prefill from a real trade so the user only writes the part a machine can't:
-  // why they took it and what they learned.
-  function journalTrade(t) {
-    setForm({
-      ...emptyForm,
-      symbol: t.symbol,
-      side: sideOf(t),
-      tradeId: t.id,
-    });
-    document.getElementById('journal-form')?.scrollIntoView({ behavior: 'auto', block: 'start' });
-  }
-
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
     setSaving(true);
-    setError('');
+    setMessage('');
     try {
-      await tradeJournalAPI.create({
-        ...form,
-        symbol: form.symbol.toUpperCase().trim(),
-        confidenceScore: form.confidenceScore === '' ? null : Number(form.confidenceScore),
-        tags: form.tags,
-      });
-      setForm(emptyForm);
-      await load();
+      const payload = {
+        ...form, symbol:form.symbol.trim().toUpperCase(), side:form.side || null,
+        confidenceScore:form.confidenceScore === '' ? null : Number(form.confidenceScore),
+      };
+      const res = original ? await tradeJournalAPI.update(original.id, payload) : await tradeJournalAPI.create(payload);
+      const entry = res.data.data;
+      setEntries(prev => [entry, ...prev.filter(row => row.id !== entry.id)]);
+      setOriginal(null);
+      setBaseline(blank);
+      setForm(blank);
+      setMessage(entry.symbol + (original ? ' entry updated.' : ' entry saved.'));
+      switchTab('saved');
+      if (!original) await load();
+      else {
+        const stats = await tradeJournalAPI.analytics().catch(() => null);
+        setAnalytics(stats?.data?.data ?? null);
+      }
     } catch (err) {
-      setError(err.response?.data?.error || err.message);
-    } finally {
-      setSaving(false);
-    }
+      setMessage(err.response?.data?.error || 'Unable to save. Your draft is still here.');
+    } finally { setSaving(false); }
   }
 
-  async function remove(id) {
-    setError('');
+  async function remove(entry) {
+    if (!window.confirm('Permanently delete this ' + entry.symbol + ' entry?')) return;
+    setSaving(true);
     try {
-      await tradeJournalAPI.remove(id);
+      await tradeJournalAPI.remove(entry.id);
+      setEntries(prev => prev.filter(row => row.id !== entry.id));
       await load();
-    } catch (err) {
-      setError(err.response?.data?.error || err.message);
-    }
+    } catch { setError('Could not delete this entry.'); }
+    finally { setSaving(false); }
   }
 
-  return (
-    <AppShell>
-      <main className="page-content journal-page">
-        <DeskHeader icon={BookOpen} title="Trade Journal" subtitle="Personal notes, screenshots and reflections" refresh={load} busy={loading} />
-
-        {error && <div className="journal-error" role="alert">{error}</div>}
-
-        {/* Stats appear once there's something to summarise. Four tiles reading
-            "0 / – / 0 / 0" made the page look broken on every first visit. */}
-        {entries.length > 0 && (
-          <section className="journal-stats">
-            <Stat label="Entries" value={fmt(analytics?.totalEntries)} />
-            <Stat label="Avg Confidence" value={analytics?.avgConfidence == null ? '-' : `${fmt(analytics.avgConfidence)}%`} />
-            <Stat label="Trades Journaled" value={`${entries.filter(e => e.tradeId != null).length}/${trades.length || 0}`} sub="Linked to a real fill" />
-            <Stat label="Buy / Sell" value={`${fmt(analytics?.buyNotes)} / ${fmt(analytics?.sellNotes)}`} />
-          </section>
-        )}
-
-        <div className="journal-layout">
-          <form id="journal-form" className="card journal-form" onSubmit={submit}>
-            <h2><PenLine size={16} aria-hidden="true" />{form.tradeId ? `Journal ${form.symbol} ${form.side}` : 'New entry'}</h2>
-
-            {/* Linked-trade chip: makes it obvious this note is attached to a
-                real fill (trade_journal.trade_id), not a free-floating note. */}
-            {form.tradeId && (
-              <div className="journal-linked">
-                <span>Linked to trade #{form.tradeId}</span>
-                <button type="button" onClick={() => setForm(emptyForm)} title="Unlink and clear">
-                  <X size={12} />
-                </button>
-              </div>
-            )}
+  return <AppShell>
+    <main className="page-content journal-page">
+      <DeskHeader icon={BookOpen} title="Trade Journal" subtitle="Review paper trades and keep personal notes" refresh={() => load()} busy={busy}>
+        <button className="btn btn-ghost jump-editor" disabled={saving} onClick={() => {
+          editor.current.scrollIntoView({block:'start'});
+        }}><Plus size={15}/>{dirty || linked || original ? 'Resume entry' : 'New entry'}</button>
+      </DeskHeader>
+      {error && <div className="journal-error" role="alert">{error}</div>}
+      {analytics?.totalEntries > 0 && <div className="journal-summary">
+        <span><b>{analytics.totalEntries}</b> entries</span>
+        <span><b>{analytics.buyNotes}</b> buy · <b>{analytics.sellNotes}</b> sell</span>
+        {analytics.avgConfidence != null && <span><b>{analytics.avgConfidence}%</b> avg. confidence</span>}
+        {available && <span><b>{trades.length - pending.length} / {trades.length}</b> recent trades reviewed</span>}
+      </div>}
+      <div className="journal-layout">
+        <form ref={editor} id="journal-form" className="card journal-form" onSubmit={submit}>
+          <h2><PenLine size={17}/>{original ? 'Edit entry' : 'New entry'}
+            {(dirty || linked || original) && <button type="button" disabled={saving} onClick={() => openEditor(blank)}><X size={14}/>{original ? 'Cancel' : 'Clear'}</button>}
+          </h2>
+          {linked && <div className="journal-linked"><Link2 size={15}/>Paper trade #{form.tradeId}
+            {!original && <button type="button" disabled={saving} onClick={() => update('tradeId',null)}>Unlink</button>}
+          </div>}
+          <fieldset disabled={saving}>
             <div className="journal-form-grid">
-              <label>
-                Symbol
-                <input value={form.symbol} onChange={e => updateField('symbol', e.target.value)} placeholder="Symbol" required />
+              <label>Symbol
+                <input required maxLength={20} readOnly={linked} value={form.symbol} placeholder="e.g. TCS" onChange={e => update('symbol',e.target.value.toUpperCase())}/>
               </label>
-              <label>
-                Side
-                <select value={form.side} onChange={e => updateField('side', e.target.value)}>
-                  <option value="BUY">BUY</option>
-                  <option value="SELL">SELL</option>
-                </select>
+              <div className="journal-direction">Side
+                <div role="group" aria-label="Trade side">{['BUY','SELL'].map(value =>
+                  <button key={value} type="button" disabled={linked} aria-pressed={form.side === value}
+                    onClick={() => update('side',value)}>{value}</button>)}</div>
+              </div>
+              <label>Confidence (%)
+                <input type="number" min="0" max="100" step="0.01" value={form.confidenceScore} onChange={e => update('confidenceScore',e.target.value)} placeholder="0–100"/>
               </label>
-              <label>
-                Confidence (%)
-                <input type="number" min="0" max="100" value={form.confidenceScore} onChange={e => updateField('confidenceScore', e.target.value)} placeholder="0-100" />
-              </label>
-              <label>
-                Tags
-                <input value={form.tags} onChange={e => updateField('tags', e.target.value)} placeholder="Separate with commas" />
+              <label>Tags
+                <input value={form.tags} onChange={e => update('tags',e.target.value)} placeholder="Comma-separated"/>
               </label>
             </div>
-            <div className="journal-writing">
-              <label>
-                Entry reason
-                <textarea value={form.entryReason} onChange={e => updateField('entryReason', e.target.value)} rows={2} placeholder="What did you observe?" />
-              </label>
-              <label>
-                Exit reason
-                <textarea value={form.exitReason} onChange={e => updateField('exitReason', e.target.value)} rows={2} placeholder="What changed?" />
-              </label>
-              <label>
-                Notes
-                <textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} rows={2} placeholder="Add context" />
-              </label>
-              <label>
-                Lessons learned
-                <textarea value={form.lessonsLearned} onChange={e => updateField('lessonsLearned', e.target.value)} rows={2} placeholder="What stood out?" />
-              </label>
+            <div className="journal-writing">{writing.map(([key,label,placeholder]) =>
+              <label key={key}>{label}<textarea rows={2} value={form[key]} placeholder={placeholder} onChange={e => update(key,e.target.value)}/></label>)}
             </div>
-            <label>
-              Screenshot URL
-              <input type="url" value={form.screenshotUrl} onChange={e => updateField('screenshotUrl', e.target.value)} placeholder="https://..." />
+            <label>Screenshot URL
+              <input type="url" value={form.screenshotUrl} onChange={e => update('screenshotUrl',e.target.value)} placeholder="https://…"/>
             </label>
-            <button className="btn btn-solid" disabled={saving}>
-              <Save size={14} />
-              {saving ? 'Saving...' : 'Save Entry'}
-            </button>
-          </form>
+          </fieldset>
+          <button className="btn btn-solid" type="submit" disabled={busy || !form.symbol.trim() || (original && !dirty)}>
+            <Save size={15}/>{saving ? 'Saving…' : original ? 'Save changes' : 'Save entry'}
+          </button>
+          {message && <p role="status">{message}</p>}
+          <button type="button" className="jump-editor" onClick={() => history.current.scrollIntoView({block:'start'})}>Back to journal history</button>
+        </form>
 
-          <section className="journal-list" aria-label="Journal history">
-            <h2>Journal history</h2>
-            {topTags.length > 0 && (
-              <div className="card journal-tags">
-                <span className="section-label">Top Tags</span>
-                <div>
-                  {topTags.map(t => <span key={t.tag}>{t.tag} · {t.count}</span>)}
-                </div>
-              </div>
-            )}
-
-            {/* Un-journaled real trades — one click prefills the form. This is
-                what turns the journal from a blank page into a worklist. */}
-            {unjournaled.length > 0 && (
-              <div className="card journal-todo">
-                <span className="section-label">Trades awaiting a note</span>
-                <div className="journal-todo-list">
-                  {unjournaled.map(t => {
-                    const side = sideOf(t);
-                    // Two fills of the same symbol at the same price are
-                    // indistinguishable without qty and time — which is exactly
-                    // what the first version showed. Both are here now.
-                    const when = t.executedAt
-                      ? new Date(t.executedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
-                      : null;
-                    return (
-                      <button key={t.id} type="button" onClick={() => journalTrade(t)} className="journal-todo-row">
-                        <span className="jt-main">
-                          <span className="jt-top">
-                            <span className="jt-sym">{t.symbol}</span>
-                            <span className={`badge ${side === 'SELL' ? 'badge-sell' : 'badge-buy'}`}>{side}</span>
-                          </span>
-                          {when && <span className="jt-when font-mono">{when}</span>}
-                        </span>
-                        <span className="jt-nums">
-                          <span className="jt-price font-mono">
-                            {t.qty ? `${t.qty} × ` : ''}₹{fmt(t.price)}
-                          </span>
-                          {t.pnl != null && (
-                            <span className="jt-pnl font-mono" style={{ color: t.pnl >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                              {t.pnl >= 0 ? '+' : ''}₹{fmt(t.pnl)}
-                            </span>
-                          )}
-                        </span>
-                        <PenLine size={12} className="jt-icon" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {loading && !entries.length ? (
-              <ReviewState loading title="Loading journal…" />
-            ) : error && !entries.length ? null : !entries.length ? (
-              <ReviewState icon={BookOpen} title="No entries yet">
-                Your saved notes, tags and screenshot links will appear here.
-              </ReviewState>
-            ) : entries.map(entry => (
-              <article key={entry.id} className="card journal-entry">
+        <section ref={history} className="card journal-list" aria-label="Journal history">
+          <div className="journal-switch" role="group" aria-label="Journal view">
+            <button aria-pressed={!saved} onClick={() => switchTab('pending')}>Needs a note <b>{available ? pending.length : '—'}</b></button>
+            <button aria-pressed={saved} onClick={() => switchTab('saved')}>Saved <b>{analytics?.totalEntries ?? entries.length}</b></button>
+          </div>
+          <div className="journal-filter">
+            <label><Search size={15}/><input type="search" aria-label="Search journal" placeholder={saved ? 'Symbol, tag or text' : 'Find a symbol'} value={query} onChange={e => { setQuery(e.target.value); setLimit(8); }}/></label>
+            <select aria-label="Filter by side" value={side} onChange={e => { setSide(e.target.value); setLimit(8); }}>
+              <option value="">All sides</option><option value="BUY">Buy</option><option value="SELL">Sell</option>
+            </select>
+          </div>
+          {saved && analytics?.topTags?.length > 0 && <div className="journal-chips">{analytics.topTags.map(t =>
+            <button key={t.tag} aria-pressed={query === t.tag} onClick={() => setQuery(query === t.tag ? '' : t.tag)}>{t.tag} · {t.count}</button>)}</div>}
+          {loading && !entries.length ? <ReviewState loading title="Loading journal…"/> :
+            !saved && !available ? <p role="status">Trade links unavailable. Refresh to try again.</p> :
+            !results.length ? <div className="journal-zero">
+              {query || side ? <>No matches in loaded records. <button onClick={() => switchTab(saved ? 'saved' : 'pending')}>Clear filters</button></> :
+                saved ? 'Saved notes will appear here.' : 'No recent paper trades need a note.'}
+            </div> : saved ? results.slice(0,limit).map(entry =>
+              <article key={entry.id} className="journal-entry">
                 <div className="journal-entry-head">
+                  <Identity item={entry}/>
                   <div>
-                    <strong>{entry.symbol}</strong>
-                    <span className={`badge ${entry.side === 'SELL' ? 'badge-sell' : 'badge-buy'}`}>{entry.side || 'TRADE'}</span>
+                    <button disabled={saving} aria-label={'Edit '+entry.symbol} onClick={() => openEditor(fromEntry(entry),entry)}><PenLine size={16}/></button>
+                    <button disabled={busy || original?.id === entry.id} aria-label={'Delete '+entry.symbol} onClick={() => remove(entry)}><Trash2 size={16}/></button>
                   </div>
-                  <button className="btn btn-ghost" onClick={() => { if (window.confirm("Delete this journal entry permanently?")) remove(entry.id); }} aria-label="Delete journal entry" title="Delete journal entry">
-                    <Trash2 size={13} />
-                  </button>
                 </div>
-                <div className="journal-entry-meta font-mono">
-                  {new Date(entry.createdAt).toLocaleString('en-IN')}
-                  {entry.confidenceScore != null && ` · ${entry.confidenceScore}% confidence`}
-                  {entry.tradeId != null && ` · trade #${entry.tradeId}`}
+                <div className="journal-entry-meta">{date(entry.createdAt)} IST
+                  {entry.confidenceScore != null && ' · '+entry.confidenceScore+'% confidence'}
+                  {entry.tradeId != null && ' · #'+entry.tradeId}
                 </div>
-                {entry.entryReason && <p><b>Entry:</b> {entry.entryReason}</p>}
-                {entry.exitReason && <p><b>Exit:</b> {entry.exitReason}</p>}
-                {entry.notes && <p>{entry.notes}</p>}
-                {entry.lessonsLearned && <p><b>Lesson:</b> {entry.lessonsLearned}</p>}
+                {writing.map(([key,label]) => entry[key] && <p key={key}><b>{label}</b> {entry[key]}</p>)}
                 {entry.screenshotUrl && <a href={entry.screenshotUrl} target="_blank" rel="noreferrer">Open screenshot</a>}
-                {entry.tags?.length > 0 && (
-                  <div className="journal-entry-tags">
-                    {entry.tags.map(tag => <span key={tag}>{tag}</span>)}
-                  </div>
-                )}
-              </article>
-            ))}
-          </section>
-        </div>
-      </main>
-    </AppShell>
-  );
+                <div className="journal-entry-tags">{entry.tags?.map((tag,i) => <span key={i}>{tag}</span>)}</div>
+              </article>) :
+              <div className="journal-todo-list">
+                {results.slice(0,limit).map(t =>
+                  <button key={t.id} disabled={saving} className="journal-todo-row" aria-pressed={String(form.tradeId) === String(t.id)}
+                    onClick={() => openEditor({...blank,symbol:t.symbol,side:sideOf(t),tradeId:t.id})}>
+                    <span className="jt-main"><Identity item={t}/><span className="jt-when">{date(t.executedAt)} · #{t.id}</span></span>
+                    <span className="jt-nums"><span className="jt-price">{t.qty} × {money(t.price)}</span>
+                      {t.pnl != null && <span className="jt-pnl" style={{color:t.pnl > 0 ? 'var(--green)' : t.pnl < 0 ? 'var(--red)' : 'var(--text-muted)'}}>{money(t.pnl,true)}</span>}
+                    </span><PenLine size={14} className="jt-icon"/>
+                  </button>)}
+              </div>}
+          {results.length > limit && <button className="btn btn-ghost" onClick={() => setLimit(limit+8)}>Show more ({results.length-limit})</button>}
+          {saved && more && results.length <= limit && <button className="btn btn-ghost" disabled={busy} onClick={() => load(entries.at(-1).id)}>Load older entries</button>}
+          <small>{saved ? 'Saved entries' : 'Recent paper trades'} · Times in IST</small>
+        </section>
+      </div>
+    </main>
+  </AppShell>;
 }

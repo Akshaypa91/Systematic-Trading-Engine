@@ -43,18 +43,14 @@ let _destroyed      = false;  // set on explicit disconnect — stop reconnectin
 let _tickCount      = 0;          // total ticks since boot
 let _lastTickTs     = null;       // ISO string of the most recent tick
 let _connectedAt    = null;       // when the socket last opened
-const _tickWindow   = [];         // recent tick epoch-ms, for a rolling ticks/sec
+const recentTicks = require('../utils/tickRate')();
 
 function _recordTick() {
   _tickCount++;
   const now = Date.now();
   _lastTickTs = new Date(now).toISOString();
-  _tickWindow.push(now);
-  // keep only the last 5s of timestamps
-  const cutoff = now - 5000;
-  while (_tickWindow.length && _tickWindow[0] < cutoff) _tickWindow.shift();
+  recentTicks.record(now);
 }
-function _tickRate() { return Math.round((_tickWindow.length / 5) * 10) / 10; }  // ticks/sec over 5s
 
 const _priceCache   = new Map();  // instrumentKey → { price, ts }
 
@@ -279,7 +275,7 @@ function getStatus() {
     destroyed:       _destroyed,
     connectedAt:     _connectedAt,
     tickCount:       _tickCount,
-    tickRate:        _tickRate(),
+    tickRate:       recentTicks.read(),
     lastTickTs:      _lastTickTs,
   };
 }

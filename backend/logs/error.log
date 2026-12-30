@@ -831,3 +831,7 @@
 {"level":"error","message":"[UpstoxWS] Error: Unexpected server response: 401","timestamp":"2026-07-08 11:31:12.464"}
 {"level":"error","message":"[UpstoxWS] Error: Unexpected server response: 401","timestamp":"2026-07-08 11:33:12.615"}
 {"level":"error","message":"[UpstoxWS] Error: Unexpected server response: 401","timestamp":"2026-07-11 16:18:24.853"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:24:02.947"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:29:11.227"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:34:52.513"}
+{"level":"error","message":"[Scheduler] Job \"SWING_OUTCOMES\" failed: getaddrinfo ENOTFOUND gateway01.ap-southeast-1.prod.aws.tidbcloud.com","timestamp":"2026-12-30 16:40:26.090"}

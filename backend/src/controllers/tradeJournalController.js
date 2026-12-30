@@ -80,11 +80,18 @@ async function listJournal(req, res) {
       params.push(String(req.query.symbol).trim().toUpperCase());
     }
 
-    sql += ' ORDER BY created_at DESC LIMIT ?';
-    params.push(limit);
+    if (req.query.before != null) {
+      if (typeof req.query.before !== 'string' || !/^[1-9][0-9]{0,18}$/.test(req.query.before))
+        return res.status(400).json({ success: false, error: 'Invalid entry cursor' });
+      sql += ' AND id < ?';
+      params.push(req.query.before);
+    }
+    sql += ' ORDER BY id DESC LIMIT ?';
+    params.push(limit + 1);
 
     const [rows] = await db.query(sql, params);
-    res.json({ success: true, count: rows.length, data: rows.map(serialize) });
+    const data = rows.slice(0, limit).map(serialize);
+    res.json({ success: true, count: data.length, hasMore: rows.length > limit, data });
   } catch (err) {
     logger.error(`[TradeJournal] list: ${err.code || err.name}`);
     res.status(500).json({ success: false, error: 'Journal request failed' });
@@ -178,7 +185,7 @@ async function updateJournal(req, res) {
           entry_reason = COALESCE(?, entry_reason),
           exit_reason = COALESCE(?, exit_reason),
           notes = COALESCE(?, notes),
-          confidence_score = COALESCE(?, confidence_score),
+          confidence_score = CASE WHEN ? THEN ? ELSE confidence_score END,
           screenshot_url = COALESCE(?, screenshot_url),
           tags = COALESCE(?, tags),
           lessons_learned = COALESCE(?, lessons_learned),
@@ -190,7 +197,7 @@ async function updateJournal(req, res) {
       body.entryReason ?? null,
       body.exitReason ?? null,
       body.notes ?? null,
-      score,
+      body.confidenceScore !== undefined, score,
       body.screenshotUrl ?? null,
       body.tags !== undefined ? JSON.stringify(normalizeTags(body.tags)) : null,
       body.lessonsLearned ?? null,
@@ -242,7 +249,7 @@ async function getJournalAnalytics(req, res) {
     // available across TiDB versions. Aggregate tags in application code
     // instead: portable, and journal counts are small enough this is cheap.
     const [tagSource] = await db.query(
-      `SELECT tags FROM trade_journal WHERE user_id = ? AND tags IS NOT NULL`,
+      `SELECT tags, trade_id FROM trade_journal WHERE user_id = ?`,
       [userId]
     );
     const tagCounts = new Map();
@@ -266,6 +273,7 @@ async function getJournalAnalytics(req, res) {
         buyNotes: Number(summary.buy_notes || 0),
         sellNotes: Number(summary.sell_notes || 0),
         topTags,
+        linkedTradeIds: [...new Set(tagSource.filter(row => row.trade_id != null).map(row => String(row.trade_id)))],
       },
     });
   } catch (err) {

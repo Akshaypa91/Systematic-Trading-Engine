@@ -29,18 +29,15 @@ function LiveClock() {
 function WSPill({ status, onReconnect }) {
   if (status === 'connected')
     return (
-      // Labelled FEED, not LIVE — this pill reports the market-data socket, and
-      // "LIVE" here read as a third live-trading indicator next to the mode
-      // toggle and real-money badge.
-      <div className="ws-pill connected" title="Market-data feed connected">
+      <div className="ws-pill connected" title="Browser connected to server">
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} />
-        <span className="wsp-label">FEED</span>
+        <span className="wsp-label">SOCKET</span>
       </div>
     );
   if (status === 'connecting')
     return <div className="ws-pill connecting"><RefreshCw size={8} className="animate-spin" /><span className="wsp-label">Connecting</span></div>;
   return (
-    <button className="ws-pill disconnected" onClick={onReconnect} title="Reconnect" aria-label="Reconnect live feed">
+    <button className="ws-pill disconnected" onClick={onReconnect} title="Reconnect" aria-label="Reconnect browser socket">
       <WifiOff size={8} /><span className="wsp-label">Offline</span>
     </button>
   );

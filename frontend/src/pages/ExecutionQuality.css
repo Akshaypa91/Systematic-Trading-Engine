@@ -1,0 +1,56 @@
+.eq-report {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.eq-report .card {box-shadow:none;margin-bottom:16px;min-width:0}
+.eq-grid {display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.eq-panel {padding:18px 20px;color:var(--text-secondary);font:400 14px/1.5 var(--font-ui)}
+.eq-panel h2,.eq-tools,.eq-tools label,.eq-legend,.eq-legend li,.eq-coverage div {display:flex;align-items:center;gap:9px}
+.eq-panel h2 {font-size:16px;font-weight:600;color:var(--text-primary)}
+.eq-panel h2 svg,.eq-symbols button {color:var(--cyan)}
+.eq-panel h2 small {margin-left:auto;font-size:12px;font-weight:400;color:var(--text-muted)}
+.eq-panel p,.eq-coverage {margin:10px 0 0}
+.eq-panel .btn {margin-top:16px;color:var(--cyan);min-height:40px}
+.eq-coverage div {justify-content:space-between;padding:6px 0}
+.eq-coverage div+div,.eq-symbols tr {border-top:1px solid var(--border)}
+.eq-coverage dd,.eq-legend b,.eq-rate strong {color:var(--text-primary);font-weight:600}
+.eq-coverage dd {margin:0}
+.eq-rate {margin:8px 0}
+.eq-rate strong {font-size:23px;margin-right:4px}
+.eq-bar {display:flex;height:8px;border-radius:5px;overflow:hidden}
+.eq-legend {list-style:none;padding:0;gap:16px;flex-wrap:wrap;margin:9px 0;font-size:13px}
+.eq-legend li {gap:6px}
+.eq-legend li::before {content:'';width:8px;height:8px;border-radius:50%}
+.eq-legend li::before,.eq-bar span {background:var(--text-muted)}
+.eq-legend li:first-child::before,.eq-bar span:first-child {background:var(--green)}
+.eq-legend li:last-child::before,.eq-bar span:last-child {background:var(--red)}
+.eq-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px;font-size:13px}
+.eq-examples div {padding-left:12px;border-left:2px solid var(--border-bright)}
+.eq-examples b {display:block;font-size:14px;font-weight:600;margin-bottom:3px}
+.eq-examples div:first-child b {color:var(--green)}
+.eq-examples div:last-child b {color:var(--red)}
+.eq-tools {flex-wrap:wrap;margin-bottom:14px}
+.eq-tools h2 {margin-right:auto}
+.eq-tools label,.eq-tools select {border-radius:7px;border:1px solid var(--border);background:var(--bg-base);padding:0 10px;min-height:38px;font:inherit;font-size:13px;color:var(--text-secondary)}
+.eq-tools label:focus-within {outline:2px solid var(--cyan)}
+.eq-tools input {width:130px;min-width:0;background:none;border:none;outline:none;font:inherit;color:inherit}
+.eq-symbols table {width:100%;border-collapse:collapse;text-align:right}
+.eq-symbols th,.eq-symbols td {padding:10px 4px;text-align:right;font-weight:500}
+.eq-symbols th:first-child {text-align:left}
+.eq-symbols thead th {font-size:12px;color:var(--text-muted)}
+.eq-symbols tbody tr:hover {background:var(--bg-elevated)}
+.eq-offline {font-size:13px;color:var(--text-secondary);margin-bottom:14px}
+@media(max-width:900px) {
+  .eq-grid,.eq-examples {grid-template-columns:minmax(0,1fr)}
+  .eq-grid {gap:0}
+  .eq-report .review-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px) {
+  .eq-report .book-actions {width:100%;justify-content:space-between}
+  .eq-report .book-heading>div:nth-child(2) {flex:1;min-width:0}
+  .eq-report .review-metric,.eq-panel {padding:14px}
+  .eq-report .review-metric dd {font-size:17px}
+  .eq-report .btn,.eq-tools select,.eq-tools label {min-height:44px}
+  .eq-tools>* {width:100%}
+  .eq-tools input {font-size:16px;flex:1}
+  .eq-symbols table {table-layout:fixed;font-size:13px}
+  .eq-symbols th:nth-child(2) {width:20%}
+  .eq-legend {gap:8px 14px}
+}

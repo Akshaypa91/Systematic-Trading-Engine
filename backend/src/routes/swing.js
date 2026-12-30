@@ -22,10 +22,40 @@ router.post('/scan/run', requireAuth, async (req, res) => {
 router.get('/history', requireAuth, async (req, res) => {
   try {
     const signals = await swingScan.getHistory({ limit: req.query.limit });
-    res.json({ success: true, signals });
+    res.json({ success: true, signals, replayHistory: true, replayBatch: true });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+router.get('/replay/universe', requireAuth, async (req, res) => {
+  try {
+    res.json({ stocks: await require('../services/swingUniverse').replayUniverse() });
+  } catch {
+    res.status(503).json({error:'NSE instrument list unavailable'});
+  }
+});
+
+router.get('/replay/batch', requireAuth, async (req, res) => {
+  try {
+    res.json(await require('../services/swingReplay').replayBatch(req.query));
+  } catch (err) {
+    res.status(err instanceof RangeError ? 400 : 502).json({ error:'Cannot load history batch' });
+  }
+});
+
+// A full pre-signal lookback plus subsequent sessions, independent of broker login.
+router.get('/simulation-bars/:symbol', requireAuth, async (req, res) => {
+  try {
+    res.json(await require('../services/swingHistory').replayBars(req.params.symbol.toUpperCase()));
+  } catch (err) {
+    res.status(err instanceof RangeError ? 400 : 502).json({ error: 'Daily history unavailable' });
+  }
+});
+
+router.post('/performance/score', requireAuth, (req, res) => {
+  const scoring = require('../services/swingOutcomes').startScoring();
+  res.status(202).json({ success: true, scoring });
 });
 
 // Monthly win rate + expectancy over the recorded signals, scored against real
@@ -36,7 +66,7 @@ router.get('/performance', requireAuth, async (req, res) => {
     // refresh=1 → score pending/open only. refresh=all → re-score everything,
     // which is what you want after changing the horizon.
     if (req.query.refresh === '1' || req.query.refresh === 'all') {
-      await outcomes.evaluatePending({ limit: 200, force: req.query.refresh === 'all' });
+      await outcomes.evaluatePending({ force: req.query.refresh === 'all' });
     }
     res.json({ success: true, ...(await outcomes.getPerformance()) });
   } catch (err) {
