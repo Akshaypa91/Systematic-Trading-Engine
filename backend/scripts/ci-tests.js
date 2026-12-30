@@ -59,6 +59,7 @@ const SUITES = [
   'scripts/test-no-fake-prices.js',
   'scripts/test-broker-ownership.js',
   'scripts/test-swing-outcomes.js',
+  'scripts/test-swing-replay.js',
   'scripts/test-kill-switch.js',
 ];
 for (const s of SUITES) {

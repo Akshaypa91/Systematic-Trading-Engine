@@ -22,9 +22,25 @@ router.post('/scan/run', requireAuth, async (req, res) => {
 router.get('/history', requireAuth, async (req, res) => {
   try {
     const signals = await swingScan.getHistory({ limit: req.query.limit });
-    res.json({ success: true, signals, replayHistory: true });
+    res.json({ success: true, signals, replayHistory: true, replayBatch: true });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/replay/universe', requireAuth, async (req, res) => {
+  try {
+    res.json({ stocks: await require('../services/swingUniverse').replayUniverse() });
+  } catch {
+    res.status(503).json({error:'NSE instrument list unavailable'});
+  }
+});
+
+router.get('/replay/batch', requireAuth, async (req, res) => {
+  try {
+    res.json(await require('../services/swingReplay').replayBatch(req.query));
+  } catch (err) {
+    res.status(err instanceof RangeError ? 400 : 502).json({ error:'Cannot load history batch' });
   }
 });
 

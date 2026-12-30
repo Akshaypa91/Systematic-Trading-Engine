@@ -424,3 +424,17 @@ test('consensus never treats missing inputs or invalidated breakouts as a buy', 
   f.books.get('S0').delete(sessions[1]);
   assert.equal(consensus(f).log[0].status, 'Missing');
 });
+
+test('NSE replay respects the whole five-month funding window, market lots and trade-for-trade restrictions', () => {
+  const f = fixture();
+  f.start = '2024-10-01';
+  f.plans[0].lot = 10;
+  const result = simulate(f, 10000, 'reset');
+  assert.equal(result.months.length, 5);
+  assert.equal(result.deposits, 50000);
+  assert.equal(result.log[0].qty, 20);
+  f.plans[0].lot = 250;
+  assert.match(simulate(f, 10000, 'compound').log[0].reason, /One lot/);
+  f.plans[0].segment = 'BE';
+  assert.match(simulate(f, 10000, 'compound').log[0].reason, /Trade-for-trade/);
+});

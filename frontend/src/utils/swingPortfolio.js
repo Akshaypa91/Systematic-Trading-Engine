@@ -71,13 +71,14 @@ export function prepare(signals, series, through = completedDate()) {
   }
   const plans = signals
     .filter((s) => s.date <= through)
-    .map(({ symbol, date }) => {
-      const plan = { symbol, date };
+    .map(({ symbol, date, segment, lot }) => {
+      const plan = { symbol, date, segment, lot };
 
       const book = books.get(symbol);
       if (!book?.has(date)) return { ...plan, missing: 'Signal candle unavailable' };
+      const cutoff = iso(Date.parse(date) - 400 * day);
       const past = [...book.keys()]
-        .filter((d) => d <= date && Date.parse(date) - Date.parse(d) <= 400 * day)
+        .filter((d) => d <= date && d >= cutoff)
         .sort()
         .map((d) => book.get(d));
       const r = evaluateSwing(past);
@@ -299,7 +300,7 @@ function rank(list) {
 }
 
 export function simulate(
-  { plans, books, sessions, through },
+  { plans, books, sessions, through, start: replayStart, unavailable },
   capital,
   mode,
   variant = 'original',
@@ -327,14 +328,21 @@ export function simulate(
   const months = [],
     curve = [];
   if (!log.length) return { log, months, curve };
-  const start = log
-    .map((p) => p.date)
-    .sort()[0]
-    .slice(0, 7);
+  const start =
+    replayStart?.slice(0, 7) ??
+    log
+      .map((p) => p.date)
+      .sort()[0]
+      .slice(0, 7);
   const dates = sessions.filter((d) => d >= start && d <= through);
   const orders = new Map();
   for (const p of log) {
     if (!p.factors) continue;
+    if (['BE', 'BZ', 'ST', 'SZ'].includes(p.segment)) {
+      p.status = 'Skipped';
+      p.reason = 'Trade-for-trade series cannot model same-day stop exits';
+      continue;
+    }
     if (policy.steady && !p.continuity?.pass) {
       p.status = p.continuity ? 'Skipped' : 'Missing';
       p.reason = !p.continuity
@@ -476,14 +484,14 @@ export function simulate(
           if (cost(q) <= allocation && loss(q) <= budget) lo = q;
           else hi = q - 1;
         }
-        const qty = lo;
+        const lot = p.lot || 1;
+        const qty = Math.floor(lo / lot) * lot;
         p.budget = round(budget);
         p.cap = round(allocation);
         if (!qty) {
           p.reason =
-            cost(1) > allocation
-              ? 'One share exceeds cash or 25% cap'
-              : 'One share exceeds remaining risk budget';
+            (lot > 1 ? 'One lot of ' + lot + ' shares' : 'One share') +
+            (cost(lot) > allocation ? ' exceeds cash or 25% cap' : ' exceeds remaining risk budget');
           continue;
         }
         const targetValue = sellFill(p.target) * qty;
@@ -518,7 +526,9 @@ export function simulate(
             policy.retest && 'Breakout level reclaimed. Entered at the following open.',
             policy.runner && 'T2 used for risk screening. Exit follows a rising stop.',
             policy.netRisk && 'Net reward covers planned stop loss.',
-            'Largest whole-share quantity within cash and risk limits.',
+            lot > 1
+              ? 'Sized in lots of ' + lot + ' within cash and risk limits.'
+              : 'Largest whole-share quantity within cash and risk limits.',
           ]
             .filter(Boolean)
             .join(' '),
@@ -623,7 +633,7 @@ export function simulate(
     log,
     drawdown,
     cash,
-    partial: missing || log.some((p) => p.missing || p.status === 'Missing'),
+    partial: !!unavailable || missing || log.some((p) => p.missing || p.status === 'Missing'),
     net: round(sum(months, (m) => m.pnl)),
     deposits: round(sum(months, (m) => m.deposit)),
     fees: round(sum(log, (p) => p.fees || 0)),

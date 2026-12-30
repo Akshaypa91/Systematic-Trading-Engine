@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { ChartNoAxesCombined, Database, RefreshCw } from 'lucide-react';
 import { replayReport } from '../utils/replayReport';
-import { marketAPI, swingAPI } from '../services/api';
-import { completedDate, feeModels, prepare, simulate, variants } from '../utils/swingPortfolio';
+import { useSwingReplay } from '../utils/useSwingReplay';
+import { feeModels, simulate, variants } from '../utils/swingPortfolio';
 
 const modes = {
   reset: [
@@ -15,102 +15,6 @@ const modes = {
 };
 const money = (n) => (n == null ? '—' : n.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }));
 const tone = (n) => (n > 0 ? 'var(--green)' : n < 0 ? 'var(--red)' : 'var(--text-primary)');
-const cache = new Map();
-async function candles(symbol, through, source) {
-  const hit = cache.get(symbol);
-  if (hit?.through === through && hit.source === source && hit.expires > Date.now()) return hit;
-  let bars;
-  try {
-    if (source === 'api') {
-      bars = (await swingAPI.simulationBars(symbol)).data.candles;
-    } else if (source === 'local') {
-      const response = await fetch('/__replay/history/' + encodeURIComponent(symbol), {
-        credentials: 'omit',
-        headers: { 'X-Local-Replay': '1' },
-      });
-      if (response.ok) bars = (await response.json()).candles;
-    }
-  } catch {
-    /* Fall back to the available daily history. */
-  }
-  if (!bars?.length) {
-    const { data } = await marketAPI.getCandles(encodeURIComponent(symbol), { interval: 'day', days: 400 });
-    if (data.source === 'UPSTOX') bars = data.candles;
-    source = 'limited';
-  }
-  if (!bars?.length) return { bars: [], source: 'none' };
-  if (cache.size >= 500) cache.delete(cache.keys().next().value);
-  const entry = { through, bars, source, expires: Date.now() + 3600000 };
-  cache.set(symbol, entry);
-  return entry;
-}
-
-function useReplay() {
-  const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
-  const [input, setInput] = useState(null);
-  const [status, setStatus] = useState('Loading signal history…');
-  useEffect(() => {
-    let cancelled = false,
-      timer;
-    async function load() {
-      setLoading(true);
-      try {
-        const through = completedDate();
-        const { data } = await swingAPI.history(500);
-        const signals = data.signals
-          .map((row) => ({
-            symbol: row.symbol,
-            date: new Date(Date.parse(row.signal_date) + 330 * 60000).toISOString().slice(0, 10),
-          }))
-          .filter((s) => s.date <= through);
-        if (cancelled) return;
-        const source = data.replayHistory
-          ? 'api'
-          : import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-            ? 'local'
-            : 'limited';
-        const sources = new Set();
-        const symbols = [...new Set(signals.map((s) => s.symbol))];
-        const queue = symbols.values(),
-          series = new Map();
-        async function worker() {
-          for (const symbol of queue) {
-            if (cancelled) return;
-            const cached = cache.get(symbol);
-            const entry = await candles(symbol, through, source).catch(() => ({ bars: [], source: 'none' }));
-            const bars = entry.bars;
-            sources.add(entry.source);
-            if (cancelled) return;
-            series.set(symbol, bars);
-            if (!bars.length || cached?.bars !== bars) {
-              setStatus('Checking daily candles · ' + series.size + ' / ' + symbols.length);
-              await new Promise((resolve) => setTimeout(resolve, 550));
-            }
-          }
-        }
-        await Promise.all([worker(), worker(), worker()]);
-        if (cancelled) return;
-        const replay = prepare(signals, series, through);
-        for (const p of replay.plans) if (p.missing) cache.delete(p.symbol);
-        setInput({ ...replay, sources, limited: source === 'limited', capped: data.signals.length === 500 });
-        setStatus('');
-      } catch {
-        if (!cancelled) setStatus('Could not refresh history. Retrying automatically.');
-      }
-      if (!cancelled) {
-        setLoading(false);
-        timer = setTimeout(load, 300000);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [revision]);
-  return { input, status, loading, retry: () => setRevision((n) => n + 1) };
-}
 
 function Confirmations({ plan }) {
   const v = plan.votes;
@@ -231,6 +135,7 @@ function StockReplay({ comparisons, variant }) {
 }
 
 function Decisions({ log, variant }) {
+  const [limit, setLimit] = useState(40);
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const rows = log.filter(
@@ -255,7 +160,7 @@ function Decisions({ log, variant }) {
       </header>
       <div className="sim-log">
         {!rows.length && <p>No matching decisions.</p>}
-        {rows.map((p) => (
+        {rows.slice(0, limit).map((p) => (
           <details key={p.symbol + p.date}>
             <summary>
               <strong>{p.symbol}</strong> · {p.date} · {p.status} {p.qty && ' · ' + p.qty + ' shares'}
@@ -338,6 +243,11 @@ function Decisions({ log, variant }) {
             ))}
           </details>
         ))}
+        {rows.length > limit && (
+          <button className="btn btn-ghost" onClick={() => setLimit((n) => n + 40)}>
+            Show more decisions · {rows.length - limit} remaining
+          </button>
+        )}
       </div>
     </section>
   );
@@ -358,7 +268,10 @@ export default function SwingPortfolio() {
   }
   const [metric, setMetric] = useState('net');
   const [amount, setAmount] = useState(() => localStorage.getItem('swing.amount') || '10000');
-  const { input, status, loading, retry } = useReplay();
+  const [scope, setScope] = useState(() =>
+    localStorage.getItem('swing.scope') === 'saved' ? 'saved' : 'all',
+  );
+  const { input, status, loading, retry } = useSwingReplay(scope);
   const valid = Number(amount) >= 1 && Number(amount) <= 1e9 && Number.isInteger(+amount);
   const [variant, setVariant] = useState(() => {
     const saved = localStorage.getItem('swing.variant');
@@ -409,7 +322,7 @@ export default function SwingPortfolio() {
   const closed = result?.log.filter((p) => p.status === 'Closed') || [];
   const wins = closed.filter((p) => p.pnl > 0).length;
   const usable = last && report.included > 0 && report.reconciled;
-  const partial = result?.partial || input?.capped;
+  const partial = result?.partial || input?.capped || !!input?.unavailable;
   const baseline = comparisons?.nr7Gap.report;
   return (
     <div className="swing-sim">
@@ -428,6 +341,51 @@ export default function SwingPortfolio() {
             Try multi-strategy · Upstox · ₹10,000 once
           </button>
         </header>
+        <nav className="swing-tabs" aria-label="Stock universe">
+          {['all', 'saved'].map((key) => (
+            <button
+              key={key}
+              aria-pressed={scope === key}
+              onClick={() => {
+                localStorage.setItem('swing.scope', key);
+                setScope(key);
+              }}
+            >
+              {key === 'all' ? 'All NSE stocks' : 'Saved signals'}
+            </button>
+          ))}
+        </nav>
+        <div className="sim-replay-status">
+          {input && (
+            <div>
+              <strong>
+                {input.all ? 'All NSE stocks' : scope === 'all' ? 'Saved signals preview' : 'Saved signals'}
+              </strong>
+              <small>
+                {input.all
+                  ? `${input.stocks - input.unavailable} / ${input.stocks} stocks checked · ${input.matched} with setups · ${input.short} with short history · ${input.unavailable} unavailable`
+                  : `${input.stocks} stocks with candles · Latest 500 saved signals`}
+              </small>
+              <small>
+                {input.plans.length} signals · {input.cached} cached stocks ·{' '}
+                {input.start && input.start + ' to '}
+                {input.through} IST
+              </small>
+              {input.all && (
+                <small>
+                  Reconstructed from daily bars using today’s NSE stock list. Delisted stocks may be absent.
+                  Trade-for-trade stocks are screened but excluded from simulated orders.
+                </small>
+              )}
+            </div>
+          )}
+          <p role="status">{status}</p>
+          {(status || (!report && !!input?.unavailable)) && !loading && (
+            <button className="btn btn-ghost" onClick={retry}>
+              Retry
+            </button>
+          )}
+        </div>
         <div className="sim-controls">
           <label>
             {mode === 'compound' ? 'Starting' : 'Monthly'} capital (₹)
@@ -518,15 +476,6 @@ export default function SwingPortfolio() {
             One schedule applies across all months. Actual charges may differ.
           </p>
         </details>
-        <p role="status">
-          {status ||
-            (input?.plans.length
-              ? input.plans.length +
-                ' saved signals (latest 500) · Through ' +
-                input.through +
-                ' · Auto refresh every 5 min'
-              : 'No recorded setups in completed months.')}
-        </p>
       </section>
       {comparisons && (
         <section className="card sim-variants">
@@ -559,7 +508,9 @@ export default function SwingPortfolio() {
                     {available && entries > 0 && ' · ' + run.result.drawdown.toFixed(2) + '% DD'}
                   </small>
                   {available && entries > 0 && <small>2× costs · {money(run.report.doubleCosts)}</small>}
-                  {(run.result.partial || input.capped) && <small>Partial history</small>}
+                  {(run.result.partial || input.capped || !!input.unavailable) && (
+                    <small>Partial history</small>
+                  )}
                 </button>
               );
             })}
@@ -709,7 +660,7 @@ export default function SwingPortfolio() {
               </div>
             ))}
           </div>
-          <Research report={report} result={result} partial={partial} />
+          <Research all={input.all} report={report} result={result} partial={partial} />
           <section className="card">
             <header>
               <h2>{partial ? 'Partial portfolio equity' : 'Portfolio equity'}</h2>
@@ -775,7 +726,7 @@ export default function SwingPortfolio() {
                   <tr>
                     {[
                       'Month',
-                      'Covered / saved',
+                      'Covered / signals',
                       'Opening incl. funds',
                       'Entries',
                       'Win / loss / flat',
@@ -819,7 +770,7 @@ export default function SwingPortfolio() {
 }
 
 function Coverage({ report, input, loading, retry }) {
-  const incomplete = report.included < report.total || input.capped;
+  const incomplete = report.included < report.total || input.capped || !!input.unavailable;
   const sources = [];
   if (input.sources.has('local') || input.sources.has('api')) sources.push('Yahoo daily');
   if (input.sources.has('limited')) sources.push('Upstox daily');
@@ -869,12 +820,12 @@ function Coverage({ report, input, loading, retry }) {
   );
 }
 
-function Research({ report, result, partial }) {
+function Research({ all, report, result, partial }) {
   return (
     <section className="card sim-research">
       <header>
         <h2>Strategy review</h2>
-        <span>{partial ? 'Partial history' : 'Saved signals only'}</span>
+        <span>{partial ? 'Partial history' : all ? 'Reconstructed NSE signals' : 'Saved signals only'}</span>
       </header>
       <div className="sim-review-grid">
         <div>

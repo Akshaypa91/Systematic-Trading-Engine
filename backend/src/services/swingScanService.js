@@ -18,13 +18,12 @@
 'use strict';
 
 const axios = require('axios');
-const zlib = require('zlib');
+const { evaluateSwing } = require('./swingRules');
+const { nseEquities } = require('./swingUniverse');
 const symbols = require('../config/symbols');
 const logger = require('../config/logger');
 const db = require('../config/database');
 
-const MASTER_URL = 'https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz';
-const MASTER_TTL_MS = 24 * 60 * 60 * 1000;
 const CANDLE_DAYS = 400;            // calendar days → ~270 trading candles
 const CONCURRENCY = 6;
 const STAGGER_MS = 40;              // pacing per worker between requests
@@ -36,29 +35,10 @@ function _getUpstoxAuth() {
 }
 
 // ── NSE instrument master (all listed equities) ───────────────────────────────
-let _master = { at: 0, list: [] };
-
 async function getUniverse() {
-  if (Date.now() - _master.at < MASTER_TTL_MS && _master.list.length) return _master.list;
   try {
-    const res = await axios.get(MASTER_URL, { responseType: 'arraybuffer', timeout: 30000 });
-    const json = JSON.parse(zlib.gunzipSync(Buffer.from(res.data)).toString('utf8'));
-    const list = [];
-    for (const e of json) {
-      const seg = e.segment || e.exchange_segment;
-      const type = e.instrument_type || e.instrumentType;
-      const sym = e.trading_symbol || e.tradingsymbol;
-      const key = e.instrument_key || e.instrumentKey;
-      if (seg === 'NSE_EQ' && type === 'EQ' && sym && key) {
-        list.push({ symbol: sym, key });
-      }
-    }
-    if (list.length > 100) {
-      _master = { at: Date.now(), list };
-      logger.info(`[SwingScan] NSE instrument master loaded — ${list.length} equities`);
-      return list;
-    }
-    throw new Error(`master parse yielded only ${list.length} equities`);
+    // Keep the broker scan on its existing regular-equity series.
+    return (await nseEquities()).filter(item => item.series === 'EQ');
   } catch (err) {
     logger.warn(`[SwingScan] Instrument master unavailable (${err.message}) — falling back to mapped symbols`);
     return symbols.allSymbols().map(s => ({ symbol: s, key: symbols.toUpstox(s) })).filter(e => e.key);
@@ -121,102 +101,6 @@ async function fetchDailyCandles(instrumentKey, token) {
     .map(c => ({ t: c[0], o: +c[1], h: +c[2], l: +c[3], c: +c[4], v: +c[5] }))
     .filter(c => isFinite(c.c))
     .sort((a, b) => new Date(a.t) - new Date(b.t));
-}
-
-// ── Math (oldest→newest arrays) ───────────────────────────────────────────────
-const last = (a) => a[a.length - 1];
-
-function sma(values, len, offset = 0) {
-  const end = values.length - offset;
-  if (end < len) return null;
-  let s = 0;
-  for (let i = end - len; i < end; i++) s += values[i];
-  return s / len;
-}
-
-function atr14(candles, len = 14) {
-  if (candles.length < len + 1) return null;
-  const trs = [];
-  for (let i = 1; i < candles.length; i++) {
-    const c = candles[i], p = candles[i - 1];
-    trs.push(Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)));
-  }
-  let a = sma(trs.slice(0, len), len);
-  for (let i = len; i < trs.length; i++) a = (a * (len - 1) + trs[i]) / len;
-  return a;
-}
-
-function highest(values, len, offset = 0) {
-  const end = values.length - offset;
-  const start = Math.max(0, end - len);
-  if (end <= start) return null;
-  let m = -Infinity;
-  for (let i = start; i < end; i++) if (values[i] > m) m = values[i];
-  return m;
-}
-
-function lowest(values, len, offset = 0) {
-  const end = values.length - offset;
-  const start = Math.max(0, end - len);
-  if (end <= start) return null;
-  let m = Infinity;
-  for (let i = start; i < end; i++) if (values[i] < m) m = values[i];
-  return m;
-}
-
-// ── Strategy — every rule must pass (strict) ──────────────────────────────────
-function evaluateSwing(candles) {
-  if (!Array.isArray(candles) || candles.length < 210) return { ok: false };
-
-  const closes = candles.map(c => c.c);
-  const highs = candles.map(c => c.h);
-  const lows = candles.map(c => c.l);
-  const vols = candles.map(c => c.v ?? 0);
-
-  const close = last(closes);
-  const prevClose = closes[closes.length - 2];
-  const low = last(lows);
-  const volume = last(vols);
-
-  const sma50 = sma(closes, 50);
-  const sma200 = sma(closes, 200);
-  const sma50p5 = sma(closes, 50, 5);
-  const sma200p5 = sma(closes, 200, 5);
-  const volSma50 = sma(vols, 50);
-  const atr = atr14(candles);
-  const lookback = Math.min(252, candles.length - 1);
-  const high52Prev = highest(highs, lookback, 1);
-  const atrPct = atr != null ? atr / close : null;
-
-  const breakout =
-    close > 50 &&
-    close > sma200 && close > sma50 && sma50 > sma200 &&
-    sma50 > sma50p5 && sma200 > sma200p5 &&
-    close >= high52Prev && prevClose < high52Prev &&
-    volSma50 != null && volume > volSma50 * 2 &&
-    close > prevClose * 1.005 &&
-    volume * close > 20000000 &&
-    atrPct != null && atrPct >= 0.015 && atrPct <= 0.05;
-
-  if (!breakout) return { ok: true, breakout: false };
-
-  const entry = close * 1.001;
-  const sl = Math.max(low, lowest(lows, 5)) * 0.995;
-  const slDist = entry - sl;
-
-  return {
-    ok: true,
-    breakout: true,
-    signalDate: String(last(candles).t).slice(0, 10),
-    close,
-    entry: Number(entry.toFixed(2)),
-    sl: Number(sl.toFixed(2)),
-    slPct: Number(((slDist / entry) * 100).toFixed(2)),
-    t1: Number((entry + 1.5 * atr).toFixed(2)),
-    t2: Number((entry + 3.0 * atr).toFixed(2)),
-    rr1: Number((slDist > 0 ? (entry + 1.5 * atr - entry) / slDist : 0).toFixed(2)),
-    rr2: Number((slDist > 0 ? (entry + 3.0 * atr - entry) / slDist : 0).toFixed(2)),
-  };
 }
 
 // ── Signal history persistence (TiDB) ─────────────────────────────────────────
