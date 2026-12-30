@@ -10,6 +10,7 @@ import PriceChart from '../components/PriceChart';
 import SearchBar from '../components/SearchBar';
 import Toast from '../components/Toast';
 import CreatorLinks from '../components/CreatorLinks';
+import SwingPortfolio from '../components/SwingPortfolio';
 import SwingPerformance from '../components/SwingPerformance';
 import { marketAPI, swingAPI } from '../services/api';
 import { evaluateSwing } from '../utils/swingStrategy';
@@ -102,6 +103,7 @@ function LevelRow({ label, value, sub, color }) {
 
 export default function SwingStrategy() {
   const [symbol, setSymbol] = useState('');
+  const [tab, setTab] = useState('Market Scanner');
   const [capital, setCapital] = useState(200000);
   const [riskPct, setRiskPct] = useState(1.0);
   const [series, setSeries] = useState(null);
@@ -282,6 +284,7 @@ export default function SwingStrategy() {
   }, [capital, riskPct]);
 
   function inspectSignal(ticker) {
+    setTab('Market Scanner');
     controls.current?.scrollIntoView({ block: 'start' });
     analyze(ticker);
   }
@@ -299,6 +302,12 @@ export default function SwingStrategy() {
           action={<span className="swing-credit">ADP Way · Akshay Pagare</span>}
         />
 
+        <nav className="swing-tabs" aria-label="Swing views">
+          {['Market Scanner','Swing Performance','Portfolio Simulator'].map(name =>
+            <button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}
+        </nav>
+        {tab === 'Portfolio Simulator' && <SwingPortfolio key={scan?.at?.getTime() || 0} />}
+        {tab === 'Market Scanner' && <>
         <div className="swing-tools dash-section" ref={controls}>
           <Card padding={16}>
             <h2><Radar size={17} /> Check a symbol</h2>
@@ -477,6 +486,8 @@ export default function SwingStrategy() {
 
         {/* ── Did it work? Monthly scorecard sits between the signals and the
             history, so the numbers are read before the next trade is taken. ── */}
+        </>}
+        {tab === 'Swing Performance' && <>
         <SwingPerformance key={scan?.at?.getTime() || 0} />
 
         {/* ── Signal history (persisted server-side, deduped per day) ── */}
@@ -514,6 +525,7 @@ export default function SwingStrategy() {
           </Card>
         )}
 
+        </>}
         {/* Disclaimer */}
         <div className="ui-hstack" style={{ gap: 8, marginTop: 8 }}>
           <ShieldAlert size={12} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />

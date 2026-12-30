@@ -21,7 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 'use strict';
 
-const axios  = require('axios');
+const { fetchDailyBars } = require('./swingHistory');
 const db     = require('../config/database');
 const logger = require('../config/logger');
 
@@ -189,30 +189,6 @@ function summarise(rows) {
 // ── Price source ─────────────────────────────────────────────────────────────
 // Yahoo daily bars: no broker session required, so performance can be scored
 // even when Upstox is disconnected. Swing signals are daily-resolution anyway.
-
-async function fetchDailyBars(symbol, start) {
-  const to = Math.floor(Date.now() / 1000);
-  const from = Date.parse(start) / 1000 - 86400;
-  const res  = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}.NS`, {
-    params:  { period1: from, period2: to, interval: '1d', events: 'history' },
-    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
-    timeout: 15000,
-  });
-  const r = res.data?.chart?.result?.[0];
-  const ts = r?.timestamp || [];
-  const q  = r?.indicators?.quote?.[0] || {};
-  const bars = [];
-  for (let i = 0; i < ts.length; i++) {
-    const c = q.close?.[i];
-    if (c == null) continue;                       // Yahoo pads holidays with nulls
-    bars.push({
-      date: new Date(ts[i] * 1000).toISOString().slice(0, 10),
-      high: Number(q.high?.[i]), low: Number(q.low?.[i]), close: Number(c),
-    });
-  }
-
-  return bars;
-}
 
 // ── Persistence ──────────────────────────────────────────────────────────────
 

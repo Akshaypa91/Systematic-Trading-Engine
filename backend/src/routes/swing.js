@@ -22,9 +22,18 @@ router.post('/scan/run', requireAuth, async (req, res) => {
 router.get('/history', requireAuth, async (req, res) => {
   try {
     const signals = await swingScan.getHistory({ limit: req.query.limit });
-    res.json({ success: true, signals });
+    res.json({ success: true, signals, replayHistory: true });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// A full pre-signal lookback plus subsequent sessions, independent of broker login.
+router.get('/simulation-bars/:symbol', requireAuth, async (req, res) => {
+  try {
+    res.json(await require('../services/swingHistory').replayBars(req.params.symbol.toUpperCase()));
+  } catch (err) {
+    res.status(err instanceof RangeError ? 400 : 502).json({ error: 'Daily history unavailable' });
   }
 });
 
