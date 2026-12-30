@@ -27,15 +27,20 @@ console.log('reaction budget');
 lat.reset();
 lat.record('feed_age', 1500);      // REST poller staleness
 lat.record('signal_calc', 4);
+lat.record('order_place', null);
+const partial = lat.report().reaction;
+ok('partial timing has no total or speed classification', partial.totalMs === null &&
+  partial.totalMicroseconds === null && partial.classification === 'unknown');
+ok('keeps available medians', partial.breakdown.signal_calc === 4);
 lat.record('order_place', 260);
 const r = lat.report();
 ok('sums the three stages', r.reaction.totalMs === 1764, String(r.reaction.totalMs));
 ok('reports microseconds too', r.reaction.totalMicroseconds === 1764000, String(r.reaction.totalMicroseconds));
 ok('classifies seconds-scale honestly', /seconds-scale/.test(r.reaction.classification), r.reaction.classification);
-ok('note quantifies the HFT gap', /faster than this system/.test(r.reaction.note), r.reaction.note);
+ok('labels the estimate', /sum of three stage medians/.test(r.reaction.note), r.reaction.note);
 
 console.log('classification bands');
-const cls = (ms) => { lat.reset(); lat.record('order_place', ms); return lat.report().reaction.classification; };
+const cls = (ms) => { lat.reset(); lat.record('feed_age', 0); lat.record('signal_calc', 0); lat.record('order_place', ms); return lat.report().reaction.classification; };
 ok('0.5ms → HFT territory (implausible)', /implausible/.test(cls(0.5)));
 ok('30ms → very fast for retail', /very fast/.test(cls(30)));
 ok('150ms → typical fast retail', /typical fast retail/.test(cls(150)));

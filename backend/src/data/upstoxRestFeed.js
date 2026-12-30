@@ -43,7 +43,7 @@ let _lastTickTs    = null;
 let _lastError     = null;
 let _polling       = false;
 let _lastPollAt    = 0;      // for the closed-market idle throttle
-const _tickWindow  = [];
+const recentTicks = require('../utils/tickRate')();
 
 let _feed = null;                 // lazy liveDataFeed (avoid require cycle)
 function _getFeed() { if (!_feed) { try { _feed = require('./liveDataFeed'); } catch (_) {} } return _feed; }
@@ -56,9 +56,7 @@ function _recordTick() {
   _tickCount++;
   const now = Date.now();
   _lastTickTs = new Date(now).toISOString();
-  _tickWindow.push(now);
-  const cutoff = now - 5000;
-  while (_tickWindow.length && _tickWindow[0] < cutoff) _tickWindow.shift();
+  recentTicks.record(now);
 }
 
 // ── Subscription API ──────────────────────────────────────────────────────────
@@ -175,7 +173,6 @@ function getCachedPrice(baseSymbol) {
   if (Date.now() - e.rawTs > 30_000) return null;   // stale after 30s
   return { price: e.price, source: 'LIVE_UPSTOX', timestamp: e.ts };
 }
-function tickRate() { return Math.round((_tickWindow.length / 5) * 10) / 10; }
 function getStatus() {
   const subscribed = [...new Set([..._subs.keys(), ...DEFAULT_WATCH])];
   // Per-symbol coverage: which subscribed symbols actually have a price. A
@@ -193,7 +190,7 @@ function getStatus() {
     missingSymbols: missing,
     cachedPrices:   _priceCache.size,
     tickCount:      _tickCount,
-    tickRate:       tickRate(),
+    tickRate:       recentTicks.read(),
     lastTickTs:     _lastTickTs,
     lastError:      _lastError,
   };

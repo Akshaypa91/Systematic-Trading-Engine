@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('node:assert/strict');
+const counter = require('../src/utils/tickRate')();
+counter.record(1000);
+counter.record(2000);
+assert.equal(counter.read(5999), 0.4);
+assert.equal(counter.read(6000), 0.2);
+assert.equal(counter.read(7000), 0);
+counter.record(9000);
+assert.equal(counter.read(9000), 0.2);

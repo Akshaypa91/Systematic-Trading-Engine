@@ -35,6 +35,7 @@ function _stage(name) {
 
 /** Record a duration (ms) for a stage. */
 function record(stage, ms) {
+  if (ms == null || typeof ms === 'boolean' || String(ms).trim() === '') return;
   const v = Number(ms);
   if (!Number.isFinite(v) || v < 0) return;
   const s = _stage(String(stage));
@@ -99,7 +100,7 @@ function report() {
   const p = (n) => stages[n]?.p50 ?? null;
   const parts = { feed_age: p('feed_age'), signal_calc: p('signal_calc'), order_place: p('order_place') };
   const known = Object.values(parts).filter(v => v != null);
-  const reaction = known.length ? +known.reduce((a, b) => a + b, 0).toFixed(2) : null;
+  const reaction = known.length === Object.keys(parts).length ? +known.reduce((a, b) => a + b, 0).toFixed(2) : null;
 
   return {
     stages,
@@ -111,8 +112,8 @@ function report() {
       classification: _classify(reaction),
       hftReferenceMicroseconds: '10–100 (colocated, direct market access)',
       note: reaction != null
-        ? `Median reaction ≈ ${reaction} ms ≈ ${Math.round(reaction * 1000)} µs. HFT operates at 10–100 µs, i.e. roughly ${reaction > 0 ? Math.round((reaction * 1000) / 50) : '—'}× faster than this system.`
-        : 'Not enough samples yet — trade or poll during market hours to populate.',
+        ? `Estimated reaction time is ${reaction} ms, the sum of three stage medians.`
+        : 'A reaction estimate requires feed age, signal calculation and order timing samples.',
     },
     sampleWindow: MAX_SAMPLES,
   };

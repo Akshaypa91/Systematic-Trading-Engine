@@ -1,0 +1,51 @@
+.diagnostic-report { font-variant-numeric:tabular-nums; --diag-border:1px solid var(--border) }
+.diagnostic-report .card { margin-bottom:14px; box-shadow:none }
+.diagnostic-report h2 { font:600 16px/1.4 var(--font-ui); color:var(--text-primary) }
+.diag-source, .diag-restart, .diag-panel h2, .diag-panel dl div, .diag-estimate {
+  display:flex; align-items:center; gap:10px;
+}
+.diag-source, .diag-panel { padding:16px 20px }
+.diag-source { --tone:var(--amber); gap:14px; border-left:4px solid var(--tone) }
+.diag-source.receiving { --tone:var(--green) }
+.diag-source > svg { color:var(--tone); flex:none }
+.diag-source a { margin-left:auto; white-space:nowrap; min-height:40px }
+.diag-source p,.diag-panel p,.diag-panel h2 small,.diag-panel dt {
+  font:400 13px/1.5 var(--font-ui); color:var(--text-muted)
+}
+.diag-restart { font-size:13px; margin:0 0 14px; color:var(--text-secondary); padding:10px 14px; border-radius:8px;
+  background:color-mix(in srgb,var(--amber) 9%,transparent) }
+.diag-restart svg { flex:none; color:var(--amber) }
+.diag-panels { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,6fr); gap:14px }
+.diag-panel h2 { flex-wrap:wrap; gap:8px; margin-bottom:12px }
+.diag-panel h2 svg { color:var(--cyan) }
+.diag-panel h2 small { margin-left:auto }
+.diag-panel dl div,.diag-estimate { justify-content:space-between; font-size:13px; padding:6px 0 }
+.diag-panel dl div + div { border-top:var(--diag-border) }
+.diag-panel dd { font-weight:600; text-align:right; text-transform:capitalize; margin:0 }
+.diag-panel dd[data-ok]::before { content:''; display:inline-block; vertical-align:middle; width:7px; height:7px;
+  border-radius:50%; margin-right:7px; background:var(--amber) }
+.diag-panel dd[data-ok=true]::before { background:var(--green) }
+.diag-panel table { width:100%; font-size:13px; border-collapse:collapse; text-align:right }
+.diag-panel :is(th,td) { padding:9px 0 9px 5px; font-weight:500; color:var(--text-primary); text-align:right; border-bottom:var(--diag-border) }
+.diag-panel th:first-child { text-align:left; padding-left:0 }
+.diag-panel thead th { color:var(--text-muted); font-size:12px; padding-top:0 }
+.diag-estimate { margin:12px 0 8px; border-radius:7px; background:var(--bg-elevated); padding:10px 12px }
+.diag-panel ul { display:flex; gap:6px; flex-wrap:wrap; max-height:180px; overflow:auto; padding:0; list-style:none }
+.diag-panel li { font:12px var(--font-mono); border:var(--diag-border); background:var(--bg-elevated); padding:5px 8px; border-radius:6px }
+.diag-panel li strong,.diag-panel [role=alert] { color:var(--amber) }
+@media(max-width:1050px) {
+  .diag-panels { grid-template-columns:minmax(0,1fr); gap:0 }
+}
+@media(max-width:700px) {
+  .diag-source,.diag-panel { padding:14px }
+  .diag-source { flex-wrap:wrap; gap:8px }
+  .diag-source div { flex:1 1 75% }
+  .diag-source a { width:100%; justify-content:center; min-height:44px }
+  .diag-panel h2 small { width:100%; margin:0 }
+  .diag-panel table { table-layout:fixed; font-size:12px }
+  .diag-panel th:first-child { width:32% }
+  .diagnostic-report .review-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .diagnostic-report .review-metric { padding:12px }
+  .diagnostic-report .book-actions { width:100%; justify-content:space-between }
+  .diagnostic-report .book-actions button { min-height:44px }
+}
