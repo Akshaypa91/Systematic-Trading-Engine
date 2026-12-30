@@ -71,9 +71,14 @@ function aggregate(orders) {
   }
   const favorable = rows.filter(r => r.favorable).length;
   // ₹ cost = per-share adverse × qty, summed (adverse positive = cost).
-  const totalSlippageCost = +rows.reduce((a, r) => a + r.slippageAbs * (r.qty || 0), 0).toFixed(2);
+  const totalSlippageCost = rows.every(r => r.qty > 0) ? +rows.reduce((a, r) => a + r.slippageAbs * r.qty, 0).toFixed(2) : null;
   return {
     count: rows.length,
+    outcomes: {
+      improved: favorable,
+      unchanged: rows.filter(r => r.slippageBps === 0).length,
+      adverse: rows.filter(r => r.slippageBps > 0).length,
+    },
     avgSlippageBps:    +(bpsList.reduce((a, b) => a + b, 0) / rows.length).toFixed(2),
     medianSlippageBps: +_median(bpsList).toFixed(2),
     worstSlippageBps:  +Math.max(...bpsList).toFixed(2),

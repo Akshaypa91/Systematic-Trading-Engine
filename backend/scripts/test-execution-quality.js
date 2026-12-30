@@ -38,6 +38,12 @@ ok('favorable rate 1/3', approx(a.favorableRate, 0.333), `got ${a.favorableRate}
 ok('total slippage cost 5 + 1 - 10 = -4', approx(a.totalSlippageCost, -4), `got ${a.totalSlippageCost}`);
 ok('per-symbol RELIANCE avg 30 bps', a.bySymbol.RELIANCE && approx(a.bySymbol.RELIANCE.avgBps, 30), JSON.stringify(a.bySymbol.RELIANCE));
 
+const mixed = eq.aggregate([...orders, { ...orders[0], fillPrice: 100, qty: null }]);
+ok('groups improved, unchanged and adverse fills', mixed.outcomes.improved === 1 &&
+  mixed.outcomes.unchanged === 1 && mixed.outcomes.adverse === 2);
+ok('unknown filled quantity does not produce a misleading net cost', mixed.totalSlippageCost === null);
+ok('partial fill uses only executed shares', eq.aggregate([{...orders[0], qty: 2}]).totalSlippageCost === 1);
+
 console.log('estimateBacktestSlippagePct');
 ok('no data → 5 bps floor', approx(eq.estimateBacktestSlippagePct({ count: 0 }) * 10000, 5), '');
 ok('uses adverse avg', approx(eq.estimateBacktestSlippagePct({ count: 5, avgSlippageBps: 30 }) * 10000, 30));
